@@ -6,11 +6,11 @@
 // Правило блока — одна кнопка и за руку (его же слова: «супер удобно, в одну кнопку… за ручку прям вело… лишних
 // подтверждений не было»): человек жмёт «Записаться» один раз. Если нужен вход через Twitch или Steam, кнопка ведёт
 // туда, а запись потом завершается сама (auth.js: want) — второй раз «Записаться» жать не надо. Шаги видны полоской.
-import { call } from './api.js?v=20261218203134';
+import { call } from './api.js?v=20261218203827';
 import {
   esc, ava, badgeImg, badgeName, fmt, toast, oops, confirmHold, ICON, startText, countdown, askStart,
-} from './ui.js?v=20261218203134';
-import { user, login, linkSteam, want } from './auth.js?v=20261218203134';
+} from './ui.js?v=20261218203827';
+import { user, login, linkSteam, want } from './auth.js?v=20261218203827';
 
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
 const btn = (act, label, cls) => `<button class="btn ${cls || ''}" data-su="${act}">${label}</button>`;
@@ -109,11 +109,11 @@ export function signupHtml(su, o) {
 }
 
 // Ведущий открывает запись: спрашиваем время (по умолчанию — ближайшие 18:00 по Москве). -> true, если открыл.
-export async function openSignup() {
+export async function openSignup(forLogin) {
   const r = await askStart(0, { title: 'Запись на кастомки', save: 'Открыть запись',
     text: 'На главной появится кнопка «Записаться» с таймером и список записавшихся. Лобби заранее создавать не нужно: создашь его перед игрой, и записавшимся покажется кнопка «Войти в лобби» — их места в очереди останутся по порядку записи.' });
   if (!r || !r.at) return false;
-  try { await call('/signup', { do: 'open', start: r.at }); toast(`Запись открыта: старт ${startText(r.at)}`); return true; } catch (e) { oops(e); return false; }
+  try { await call('/signup', forLogin ? { do: 'open', start: r.at, for: forLogin } : { do: 'open', start: r.at }); toast(`Запись открыта: старт ${startText(r.at)}`); return true; } catch (e) { oops(e); return false; }
 }
 
 // Человек нажал «Записаться», и его остановил вход или Steam. Когда они готовы, записываем сами — второй раз жать не надо.
@@ -168,7 +168,8 @@ export function signupClick(e, list, refresh) {
     } else if (a === 'close') {                               // стирает список — поэтому с удержанием кнопки
       if (await confirmHold({ title: 'Закрыть запись?', text: su.list.length ? `Список записавшихся (${su.list.length}) пропадёт. Вернуть его нельзя.` : 'Блок записи пропадёт с главной.', label: 'Закрыть запись', seconds: 2 })) await send({ do: 'close' }, 'Запись закрыта');
     } else if (a === 'lobby') {
-      try { await call('/events', { signup: su.id }); location.hash = '#/' + me.login; } catch (err) { oops(err); }
+      const mine = su.host.uid === me.id;          // администратор создаёт лобби по чужой записи — от имени её ведущего
+      try { await call('/events', mine ? { signup: su.id } : { signup: su.id, for: su.host.login }); location.hash = '#/' + su.host.login; } catch (err) { oops(err); }
     } else if (a === 'enter') {
       // вход в лобби одним нажатием: записываем в него и открываем его страницу. Нет входа или Steam — страница лобби
       // проведёт через них и запишет сама (тот же want).

@@ -1,17 +1,17 @@
 // Лобби: маршруты, шапка, главная, профиль, страница ведущего.
-import { call, meta, loadMeta, session } from './api.js?v=20261218203134';
+import { call, meta, loadMeta, session } from './api.js?v=20261218203827';
 import {
   $, esc, ava, badgeImg, badgeName, heroImg, heroName, fmt, plural, toast, oops, modal, head, confirmHold, closeModal,
   ICON, dateRu,
-} from './ui.js?v=20261218203134';
-import { user, onUser, refreshMe, login, logout, linkSteam, setUser } from './auth.js?v=20261218203134';
-import { mountEvent } from './event.js?v=20261218203134';
-import { profileBlocks, profileClick } from './profile.js?v=20261218203134';
-import { gameRow, openGame } from './score.js?v=20261218203134';
-import { mountStats } from './stats.js?v=20261218203134';
-import { signupHtml, signupClick, openSignup, resumeSignup } from './signup.js?v=20261218203134';
-import { BRAND } from './brand.js?v=20261218203134';
-import { mainsModal, mainImg } from './mains.js?v=20261218203134';
+} from './ui.js?v=20261218203827';
+import { user, onUser, refreshMe, login, logout, linkSteam, setUser } from './auth.js?v=20261218203827';
+import { mountEvent } from './event.js?v=20261218203827';
+import { profileBlocks, profileClick } from './profile.js?v=20261218203827';
+import { gameRow, openGame } from './score.js?v=20261218203827';
+import { mountStats } from './stats.js?v=20261218203827';
+import { signupHtml, signupClick, openSignup, resumeSignup } from './signup.js?v=20261218203827';
+import { BRAND } from './brand.js?v=20261218203827';
+import { mainsModal, mainImg } from './mains.js?v=20261218203827';
 
 const view = $('#view');
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
@@ -49,14 +49,28 @@ function top() {
   const home = !p.length || (BRAND && p[0] === BRAND.host);
   const nav = [`<a href="#/" class="${home ? 'on' : ''}">${BRAND ? 'Лобби' : 'Все лобби'}</a>`,
     `<a href="#/stats" class="${p[0] === 'stats' ? 'on' : ''}">Статистика</a>`];
-  if (me && me.can_host && !(BRAND && me.login === BRAND.host)) nav.push(`<a href="#/${esc(me.login)}" class="${p[0] === me.login ? 'on' : ''}">Моё лобби</a>`);
+  if (me && me.can_host && !BRAND) nav.push(`<a href="#/${esc(me.login)}" class="${p[0] === me.login ? 'on' : ''}">Моё лобби</a>`);
   if (me) nav.push(`<a href="#/me" class="${p[0] === 'me' ? 'on' : ''}">Мой профиль${me.apps ? `<i class="cnt" title="Заявки ведущих ждут ответа">${me.apps}</i>` : ''}</a>`);
   $('#top').innerHTML = `<a class="brand" href="#/"><i></i><span>${esc(BRAND ? BRAND.title : 'Лобби')}</span></a><nav>${nav.join('')}</nav><span class="sp"></span>
     ${channelHtml()}
+    ${me ? `<button class="chestbtn ${me.chests ? 'has' : ''}" id="top-chest" title="Сундук скинов: открытий ${me.chests || 0}">${ICON.chest}<span class="cb-t">Сундуки</span><b class="num">${me.chests || 0}</b></button>` : ''}
     ${me ? `<a class="me" href="#/me" title="Профиль">${ava(me, 's')}<span>${esc(me.name)}</span></a>`
     : `<button class="btn primary sm" id="top-login">${ICON.twitch}<span>Войти</span></button>`}`;
   const b = $('#top-login');
   if (b) b.addEventListener('click', login);
+  const ch = $('#top-chest');
+  if (ch) ch.addEventListener('click', () => mainsModal());
+}
+
+// Сундук скинов на виду (просьба 18.12: «сундуки должны быть заметнее»): карточка со скинами на странице ведущего.
+const CARD_SKINS = ['selesta', 'yamato', 'rem'];
+function chestCard() {
+  const me = user.me;
+  const n = me ? me.chests || 0 : 15;
+  return `<section class="card chestcard"><div class="cc-art">${CARD_SKINS.map((s) => `<img src="assets/skins/${s}.webp" alt="" loading="lazy">`).join('')}</div>
+    <div class="cc-t"><h2>Сундук скинов</h2><p class="dim">${me ? (n ? `Тебе доступно открытий: <b class="num">${n}</b>. Скин можно надеть на своего героя — его увидят все в лобби.` : 'Открытия кончились: новый сундук — за каждую победу на кастомках.')
+      : '15 бесплатных открытий каждому и ещё по одному за каждую победу. 44 скина: серебро, золото и хаос.'}</p>
+      <button class="btn ${n ? 'primary' : ''}" data-hp="chest">${ICON.chest}<span>${me ? (n ? 'Открыть сундук' : 'Мои скины') : 'Войти и открыть'}</span></button></div></section>`;
 }
 
 // Обложка своего сайта ведущего (#bh над страницей, есть только в его index.html): на его странице — большая, в открытом
@@ -374,12 +388,12 @@ async function hostPage(login, fresh, obs) {
       <div class="grid2"><div class="col">
         ${h.signup ? `${signupHtml(h.signup, { here: h.signup.host.login === login })}${h.mine ? '<div class="row" style="margin:-10px 0 16px"><button class="btn ghost" data-hp="edit">Изменить страницу</button></div>' : ''}`
     : `<section class="stage"><div class="stbody"><div><h2 class="sttitle">Лобби сейчас не открыто</h2>
-          <p class="sttext">${h.mine ? 'Играете сейчас — создай лобби и кинь ссылку на эту страницу в чат. Играете позже — открой запись: зрители запишутся заранее, а лобби создашь перед игрой.' : h.schedule ? esc(h.schedule) : 'Когда ведущий создаст лобби, оно появится на этой странице.'}</p></div>
-          ${h.mine ? '<div class="stbtns"><button class="btn primary xl" data-hp="create">Создать лобби</button><button class="btn xl" data-hp="signup">Открыть запись на кастомки</button><button class="btn ghost" data-hp="edit">Изменить страницу</button></div>' : ''}</div></section>`}
+          <p class="sttext">${h.helps ? `Ты помогаешь вести эти кастомки: лобби откроется на странице ${esc(hs.name)}, у тебя в нём все кнопки ведущего.` : ''}${h.mine ? 'Играете сейчас — создай лобби и кинь ссылку на эту страницу в чат. Играете позже — открой запись: зрители запишутся заранее, а лобби создашь перед игрой.' : h.schedule ? esc(h.schedule) : 'Когда ведущий создаст лобби, оно появится на этой странице.'}</p></div>
+          ${h.mine || h.helps ? `<div class="stbtns"><button class="btn primary xl" data-hp="create">Создать лобби</button><button class="btn xl" data-hp="signup">Открыть запись на кастомки</button>${h.mine ? '<button class="btn ghost" data-hp="edit">Изменить страницу</button>' : ''}</div>` : ''}</div></section>`}
         ${h.links.length ? `<section class="card"><header><h2>Ссылки</h2></header><div class="body"><div class="links">${h.links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener nofollow">${esc(l.title)}</a>`).join('')}</div></div></section>` : ''}
         ${h.rules ? `<section class="card"><header><h2>Правила</h2></header><div class="body"><div class="rules">${esc(h.rules)}</div></div></section>` : ''}
-      </div><section class="card"><header><h2>Прошедшие игры</h2><span class="dim num">${h.matches.length}</span></header>
-        ${h.matches.length ? `<div class="glist">${h.matches.map(gameRow).join('')}</div>` : '<div class="empty">Игр пока не было</div>'}</section></div>`;
+      </div><div class="col">${chestCard()}<section class="card"><header><h2>Прошедшие игры</h2><span class="dim num">${h.matches.length}</span></header>
+        ${h.matches.length ? `<div class="glist">${h.matches.map(gameRow).join('')}</div>` : '<div class="empty">Игр пока не было</div>'}</section></div></div>`;
     if (h.signup) resumeSignup([h.signup], () => draw().catch(() => {}));
     view.onclick = async (e) => {
       if (h.signup && signupClick(e, [h.signup], () => draw().catch(() => {}))) return;
@@ -387,9 +401,10 @@ async function hostPage(login, fresh, obs) {
       if (gm) { const m = h.matches[+gm.dataset.game]; if (m) openGame(m); return; }
       const b = e.target.closest('[data-hp]');
       if (!b) return;
-      if (b.dataset.hp === 'create') { try { await call('/events', {}); await draw(); } catch (err) { oops(err); } }
-      if (b.dataset.hp === 'signup') { if (await openSignup()) await draw(); }
+      if (b.dataset.hp === 'create') { try { await call('/events', h.mine ? {} : { for: login }); await draw(); } catch (err) { oops(err); } }
+      if (b.dataset.hp === 'signup') { if (await openSignup(h.mine ? null : login)) await draw(); }
       if (b.dataset.hp === 'edit') editHost(h, () => { draw().catch(oops); });
+      if (b.dataset.hp === 'chest') { if (user.me) mainsModal(); else login(); }
     };
   };
   await draw();

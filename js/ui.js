@@ -1,5 +1,5 @@
 // Мелкие кирпичи интерфейса: безопасный текст, окна, уведомления, значки рангов и героев.
-import { meta } from './api.js?v=20261218203134';
+import { meta } from './api.js?v=20261218203827';
 
 export const $ = (sel, root) => (root || document).querySelector(sel);
 export const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -78,6 +78,7 @@ export function soon(sec) {
 }
 
 export const ICON = {
+  chest: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9.5C4 6.46 6.46 4 9.5 4h5C17.54 4 20 6.46 20 9.5V10H4v-.5ZM3 11.5h7.5v1.75c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V11.5H21V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6.5Z"/></svg>',
   twitch: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.3 2 3 5.6v14.3h4.9V22h2.7l2.6-2.1h4L22 15V2H4.3Zm15.9 12.1-3 3h-4.9l-2.6 2.1v-2.1H5.7V3.8h14.5v10.3ZM17.1 7.6v5.2h-1.8V7.6h1.8Zm-4.9 0v5.2h-1.8V7.6h1.8Z"/></svg>',
   steam: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-9.96 9.1l5.36 2.2a2.8 2.8 0 0 1 1.76-.5l2.39-3.45v-.05a3.77 3.77 0 1 1 3.77 3.77h-.09l-3.4 2.43a2.83 2.83 0 0 1-5.6.56l-3.83-1.58A10 10 0 1 0 12 2Zm-3.7 15.17-1.23-.5a2.12 2.12 0 1 0 1.2-2.87l1.27.52a1.56 1.56 0 1 1-1.24 2.85Zm9.53-7.87a2.51 2.51 0 1 0-5.02 0 2.51 2.51 0 0 0 5.02 0Zm-4.4 0a1.89 1.89 0 1 1 3.78 0 1.89 1.89 0 0 1-3.78 0Z"/></svg>',
 };

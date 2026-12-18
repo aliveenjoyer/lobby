@@ -1706,3 +1706,26 @@ a.cs-who:hover b { text-decoration: underline; text-underline-offset: 3px; }
   .ch-head { flex-direction: column; align-items: stretch; }
   .ch-got img { width: 96px; }
 }
+
+/* ---------- сундук на виду: кнопка в шапке и карточка на странице ведущего (18.12) */
+.chestbtn { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px 0 9px; border-radius: 10px; cursor: pointer;
+  border: 1px solid rgba(212, 134, 11, .45); background: rgba(212, 134, 11, .12); color: var(--amber-hi); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.chestbtn svg { width: 16px; height: 16px; }
+.chestbtn b { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center; background: var(--amber); color: #1a1000; font-size: 12px; }
+.chestbtn:not(.has) { border-color: var(--line2); background: transparent; color: var(--dim); }
+.chestbtn:not(.has) b { background: var(--card3); color: var(--dim); }
+.chestbtn.has { animation: chestglow 2.6s ease-in-out infinite; }
+.chestbtn:hover { filter: brightness(1.12); }
+@keyframes chestglow { 0%, 100% { box-shadow: 0 0 0 0 rgba(212, 134, 11, 0); } 50% { box-shadow: 0 0 0 4px rgba(212, 134, 11, .16); } }
+.chestcard { display: flex; gap: 18px; align-items: center; padding: 16px 18px; margin-bottom: 16px; }
+.cc-art { position: relative; flex: none; width: 118px; height: 112px; }
+.cc-art img { position: absolute; bottom: 0; width: 62px; aspect-ratio: 320 / 420; border-radius: 9px; object-fit: cover; box-shadow: 0 8px 20px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .12); }
+.cc-art img:nth-child(1) { left: 0; transform: rotate(-9deg); }
+.cc-art img:nth-child(2) { left: 28px; z-index: 2; bottom: 8px; box-shadow: 0 10px 24px rgba(0, 0, 0, .6), 0 0 0 1px var(--amber); }
+.cc-art img:nth-child(3) { left: 56px; transform: rotate(9deg); }
+.cc-t { display: grid; gap: 8px; justify-items: start; min-width: 0; }
+.cc-t p { font-size: 14px; }
+.cc-t .btn svg { width: 16px; height: 16px; }
+@media (max-width: 1000px) { .chestbtn .cb-t { display: none; } }
+@media (prefers-reduced-motion: reduce) { .chestbtn.has { animation: none; } }
+.col > .chestcard { margin-bottom: 0; }
