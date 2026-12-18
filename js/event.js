@@ -1,13 +1,13 @@
 // Страница лобби. Правило одно: один шаг — одна главная кнопка.
 // Сверху «сцена»: что сейчас происходит и что нажать именно мне (игроку, капитану или ведущему).
 // Под ней комната: места капитанов, список игроков, команды, драфт героев.
-import { API, BASE, call, meta } from './api.js?v=20261124064928';
+import { API, BASE, call, meta } from './api.js?v=20261218195723';
 import {
   $, esc, ava, badgeImg, badgeName, heroImg, heroName, fmt, plural, clock, toast, oops, modal, head, closeModal,
   confirmHold, copy, rankPicker, pickedRank, ICON, morph,
-} from './ui.js?v=20261124064928';
-import { user, login, linkSteam, onUser, want } from './auth.js?v=20261124064928';
-import { scoreHtml, gameRow, openGame, feudHtml, ceremony, closeCeremony, favHtml } from './score.js?v=20261124064928';
+} from './ui.js?v=20261218195723';
+import { user, login, linkSteam, onUser, want } from './auth.js?v=20261218195723';
+import { scoreHtml, gameRow, openGame, feudHtml, ceremony, closeCeremony, favHtml } from './score.js?v=20261218195723';
 
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
 const TEAM_GEN = { a: 'Янтаря', b: 'Сапфира' };
@@ -130,7 +130,7 @@ export function mountEvent(root, id, opt) {
     const me = user.me;
     if (resuming || !st || !me || opt.obs || !want.get('lobby', id)) return;
     if (st.phase === 'closed' || whereOf(st, me.id)) { want.clear(); return; }
-    if (!me.steam && !isHost()) return;                       // ещё нужен Steam: на сцене стоит кнопка этого шага
+    if (!me.steam && !isHost() && st.settings.need_steam !== false) return;     // ещё нужен Steam: на сцене стоит кнопка этого шага
     resuming = true;
     want.clear();
     const r = await act('join');
@@ -210,7 +210,7 @@ export function mountEvent(root, id, opt) {
         btns: [P('login', `${ICON.twitch}<span>Войти через Twitch</span>`)] };
     }
     if (isHost()) return null;
-    if (!me.steam) {
+    if (!me.steam && st.settings.need_steam !== false) {
       return { title: 'Привяжи Steam, чтобы записаться', text: 'Ранг и герои берутся только из игры — по твоему Steam. Вход идёт на странице Steam, пароль сайт не видит.',
         btns: [P('steam', `${ICON.steam}<span>Привязать Steam</span>`)] };
     }
@@ -328,6 +328,7 @@ export function mountEvent(root, id, opt) {
       return g;
     }
 
+    if (ph === 'teams' && caps() && st.check) return checkStage(g, offerJoin);
     if (ph === 'teams') {
       const d = st.draft;
       if (d && !d.done) {
@@ -386,13 +387,15 @@ export function mountEvent(root, id, opt) {
             g.btns = manual;
           }
         }
-        g.quiet = caps() ? [d && d.random && !st.lobby_wait ? Q('reroll', 'Раздать героев заново') : '', Q('unteam', 'Вернуться к записи')]
+        g.below = checkNote();
+        g.quiet = caps() ? [d && d.random && !st.lobby_wait ? Q('reroll', 'Раздать героев заново') : '', !d && !st.lobby ? Q('check', 'Проверить готовность') : '', Q('unteam', 'Вернуться к записи')]
           : [st.dirty ? '' : Q('balance', 'Поделить заново'), Q('unteam', 'Вернуться к набору'),
             chk ? btn('check_off', `Отменить проверку готовности · <span class="timer mono" data-until="${chk.until}"></span>`, 'ghost') : Q('check', 'Проверить готовность')];
         return g;
       }
       if (w === 'seat') {
         g.tone = k || '';
+        g.below = checkNote();
         if (sharing && !mine) {
           g.now = true;
           g.title = 'Займи героя';
@@ -449,6 +452,70 @@ export function mountEvent(root, id, opt) {
     }
 
     return caps() ? gatherCaps(g, blocked, offerJoin) : gatherAuto(g, offerJoin);
+  }
+
+  // Проверка готовности после набора (просьба 18.12: «готовность, таймеры и лист ожидания: кто не готов — чтобы
+  // выкидывало, если слот в команде занял, и занимал следующий»). Каждый в командах жмёт «Я готов» до конца таймера;
+  // кто не нажал — вылетает в конец списка, его место в той же команде занимает следующий из листа ожидания.
+  function checkStage(g, offerJoin) {
+    const uid = meId();
+    const host = isHost();
+    const w = whereOf(st, uid);
+    const k = teamOf(uid);
+    const chk = st.check;
+    const humans = st.seats.filter((u) => !card(u).guest);
+    const okN = humans.filter((u) => chk.ready.includes(u)).length;
+    const wait = st.wait || [];
+    const nWait = wait.length;
+    const pos = uid ? wait.indexOf(uid) : -1;
+    const mineOk = !!uid && chk.ready.includes(uid);
+    const again = (chk.came || []).length;
+    g.timer = chk.until;
+    g.below = checkNote();
+    const waitWords = nWait ? `В листе ожидания ${nWait} ${plural(nWait, 'человек', 'человека', 'человек')}.` : 'Лист ожидания пуст: заменить будет некем.';
+    if (w === 'seat') {
+      g.tone = k || '';
+      if (!mineOk) {
+        g.now = true;
+        g.title = 'Подтверди, что ты здесь';
+        g.text = `Ты в команде «${TEAM[k] || '…'}». Нажми «Я готов», пока идёт таймер. Не нажмёшь — вылетишь из команды, твоё место займёт следующий из листа ожидания.`;
+        g.btns = [P('check_ok', 'Я готов')];
+        g.uses = ['check_ok'];
+      } else {
+        g.title = 'Ты подтвердил — ждём остальных';
+        g.text = `Готовы ${okN} из ${humans.length}. Кто не нажмёт до конца таймера, вылетит — его место займёт следующий из листа ожидания.`;
+      }
+      if (host) g.quiet = [Q('check_off', 'Отменить проверку')];
+      return g;
+    }
+    if (host) {
+      g.title = again ? 'Проверка готовности: заменившие подтверждают' : 'Проверка готовности';
+      g.text = `Подтвердили ${okN} из ${humans.length}. Кто не нажмёт «Я готов» до конца таймера, вылетит — его место в той же команде займёт следующий из листа ожидания. ${waitWords} Драфт начнётся после проверки.`;
+      g.quiet = [Q('check_off', 'Отменить проверку')];
+      return g;
+    }
+    g.title = 'Команды подтверждают готовность';
+    if (w === 'queue') {
+      if (mineOk) {
+        g.text = `Ты готов заменить: в листе ожидания ты ${pos + 1}-й. Если кто-то в командах не подтвердит, его место займёт первый в листе — сайт сам поставит тебя в команду.`;
+      } else {
+        g.now = true;
+        g.text = `Нажми «Готов заменить»: если кто-то в командах не подтвердит, его место займёт первый из листа ожидания. Кто нажал, тот впереди.${pos >= 0 ? ` Сейчас ты ${pos + 1}-й.` : ''}`;
+        g.btns = [P('check_ok', 'Готов заменить')];
+        g.uses = ['check_ok'];
+      }
+      return g;
+    }
+    offerJoin(`Готовы ${okN} из ${humans.length}. Запишись и нажми «Готов заменить» — займёшь место того, кто не отзовётся.`);
+    return g;
+  }
+
+  // Итог проверки строкой под текстом сцены: кто вылетел и кто занял его место (до драфта).
+  function checkNote() {
+    const lg = st.check_log;
+    if (!lg || !(lg.gone || []).length || (st.draft && st.draft.done)) return '';
+    const names = (l) => l.map((u) => esc(nm(u))).join(', ');
+    return `<p class="sttext dim">Не подтвердили готовность: ${names(lg.gone)}.${(lg.came || []).length ? (lg.came.length === 1 && lg.gone.length === 1 ? ` Его место занял ${names(lg.came)}.` : ` Их места заняли: ${names(lg.came)}.`) : ' Заменить было некем.'}</p>`;
   }
 
   // Запись, капитаны набирают команды: общий список, два места капитанов, голосование по кнопке ведущего.
@@ -691,7 +758,10 @@ export function mountEvent(root, id, opt) {
     const d = st.draft;
     const pick = d && d.take ? d.take[uid] : null;            // герой, которого игрок занял после драфта
     let dot = '';
-    if (o.pool) dot = `<span class="dot ${isReady(uid) ? 'ok' : ''}" title="${isReady(uid) ? 'готов' : 'не готов'}"></span>`;
+    if (o.pool && caps() && st.check && st.phase === 'teams') {             // лист ожидания: кто уже нажал «Готов заменить»
+      const ok = st.check.ready.includes(uid);
+      dot = `<span class="dot ${ok ? 'ok' : ''}" title="${ok ? 'готов заменить' : 'ещё не нажал «Готов заменить»'}"></span>`;
+    } else if (o.pool) dot = `<span class="dot ${isReady(uid) ? 'ok' : ''}" title="${isReady(uid) ? 'готов' : 'не готов'}"></span>`;
     else if (st.check && !c.guest) dot = `<span class="dot ${st.check.ready.includes(uid) ? 'ok' : ''}" title="${st.check.ready.includes(uid) ? 'готов' : 'ещё не подтвердил'}"></span>`;
     else if (st.lobby && st.lobby.mode === 'bot' && st.phase === 'lobby' && st.lobby.inside.length) {
       dot = `<span class="dot ${st.lobby.inside.includes(uid) ? 'ok' : ''}" title="${st.lobby.inside.includes(uid) ? 'в лобби' : 'ещё не в лобби'}"></span>`;
@@ -798,8 +868,9 @@ export function mountEvent(root, id, opt) {
     // окно выбора: с настройкой «в игру идут первые по списку» капитан берёт только тех, чья очередь играть
     const win = picking && st.pick && st.pick.window ? new Set(st.pick.window) : null;
     const inWin = (u) => !win || win.has(u);
-    const readyList = st.queue.filter(isReady);
-    const row = (u) => slot(u, { pool: true,
+    const waiting = caps() && !!st.check && st.phase === 'teams';
+    const readyList = waiting ? (st.wait || []) : st.queue.filter(isReady);
+    const row = (u) => slot(u, { pool: true, pos: waiting && readyList.includes(u) ? readyList.indexOf(u) + 1 : 0,
       extra: canPick && isReady(u) && (isHost() || inWin(u)) ? `<span class="mini ${myTurn && inWin(u) ? 'on' : ''}" role="button" data-pick="${esc(u)}">Взять</span>` : '' });
     // сверху те, кого берут в эту игру; под чертой — кто записался позже (они играют следом); в конце — кто не отметился готовым
     const outside = readyList.filter((u) => !inWin(u));
@@ -808,7 +879,7 @@ export function mountEvent(root, id, opt) {
       + st.queue.filter((u) => !isReady(u)).map(row).join('');
     const ready = readyList.length;
     // на своём ходу колонка подсвечена цветом команды капитана: видно, куда смотреть и что нажимать
-    return `<section class="card poolcol ${myTurn ? 'myturn ' + turn : ''}"><header><h2>${picking ? 'Свободные игроки' : 'Запас'}</h2>
+    return `<section class="card poolcol ${myTurn ? 'myturn ' + turn : ''}"><header><h2>${picking ? 'Свободные игроки' : waiting ? 'Лист ожидания' : 'Запас'}</h2>
       <span class="dim num">${picking ? (win && win.size < ready ? `в эту игру ${win.size} · готовы ${ready}` : `готовы ${ready} из ${st.queue.length}`) : st.queue.length}</span></header>
       ${myTurn ? '<div class="poolhint">Твой ход — нажми «Взять»</div>' : ''}
       ${rows ? `<div class="slots">${rows}</div>` : `<div class="empty">${picking ? 'Свободных игроков нет' : 'В запасе никого'}</div>`}</section>`;
@@ -1277,6 +1348,8 @@ export function mountEvent(root, id, opt) {
         <label class="field"><span>Регион сервера</span>${sel('region', meta.regions, s.region)}</label>
       </div>
       ${sw('priority', 'В игру идут первые по списку: кто раньше записался, тот раньше играет (капитаны делят их по командам)', s.priority !== false)}
+      ${sw('ready_check', 'Проверка готовности после набора: кто не нажмёт «Я готов» за минуту, вылетает, его место занимает следующий из листа ожидания', s.ready_check !== false)}
+      ${sw('need_steam', 'Записываться только с привязанным Steam (ранг из игры). Выключи — хватит входа через Twitch', s.need_steam !== false)}
       ${sw('auto_lobby', 'Создавать лобби в игре самому, когда драфт окончен', s.auto_lobby !== false)}
       ${sw('rotation', 'Очередь играет следующую игру первой (когда команды делит сайт)', s.rotation)}
       ${sw('dup', 'Одинаковые герои разрешены', s.dup)}
@@ -1292,7 +1365,7 @@ export function mountEvent(root, id, opt) {
       const f = new FormData($('#set-form', m.el));
       const g = (n) => f.get(n);
       const settings = { size: +g('size'), mode: g('mode'), region: g('region'), draft: g('draft'), teams: g('teams'), order: g('order'), bans: +g('bans'), pick_seconds: +g('pick_seconds'), reserve_seconds: +g('reserve_seconds'),
-        priority: f.has('priority'), auto_lobby: f.has('auto_lobby'), rotation: f.has('rotation'), dup: f.has('dup'), lanes: f.has('lanes'), cheats: f.has('cheats') };
+        priority: f.has('priority'), ready_check: f.has('ready_check'), need_steam: f.has('need_steam'), auto_lobby: f.has('auto_lobby'), rotation: f.has('rotation'), dup: f.has('dup'), lanes: f.has('lanes'), cheats: f.has('cheats') };
       if (!await act('settings', { settings })) return;
       const title = String(g('title')).trim();
       if (title && title !== st.title) await act('title', { title });
@@ -1458,6 +1531,7 @@ export function mountEvent(root, id, opt) {
       if (await confirmHold({ title: 'Вернуться к записи?', text: 'Команды распадутся, игроки вернутся в общий список. Капитаны останутся на своих местах.', label: 'Вернуться к записи', seconds: 1 })) await act('unteam');
     },
     check: () => act('check', { on: true }),
+    check_ok: async () => { if (await act('ready', { check: true })) toast(whereOf(st, meId()) === 'seat' ? 'Готовность подтверждена' : 'Ты в листе ожидания'); },
     check_off: () => act('check', { on: false }),
     draft: () => act('draft', { on: true }),
     draft_off: async () => {

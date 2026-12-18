@@ -6,11 +6,11 @@
 // Правило блока — одна кнопка и за руку (его же слова: «супер удобно, в одну кнопку… за ручку прям вело… лишних
 // подтверждений не было»): человек жмёт «Записаться» один раз. Если нужен вход через Twitch или Steam, кнопка ведёт
 // туда, а запись потом завершается сама (auth.js: want) — второй раз «Записаться» жать не надо. Шаги видны полоской.
-import { call } from './api.js?v=20261124064928';
+import { call } from './api.js?v=20261218195723';
 import {
   esc, ava, badgeImg, badgeName, fmt, toast, oops, confirmHold, ICON, startText, countdown, askStart,
-} from './ui.js?v=20261124064928';
-import { user, login, linkSteam, want } from './auth.js?v=20261124064928';
+} from './ui.js?v=20261218195723';
+import { user, login, linkSteam, want } from './auth.js?v=20261218195723';
 
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
 const btn = (act, label, cls) => `<button class="btn ${cls || ''}" data-su="${act}">${label}</button>`;
@@ -25,13 +25,15 @@ export function signupHtml(su, o) {
   const left = su.start - Date.now() / 1000;
   const idx = me ? su.list.findIndex((p) => p.uid === me.id) : -1;
   const boss = !!me && (me.id === su.host.uid || me.admin);              // открыл запись (или администратор сайта)
-  const ready = !!me && (!!me.steam || boss);                            // вход и Steam есть
+  const free = su.steam === false;                                       // ведущий пускает без Steam: хватит входа Twitch
+  const ready = !!me && (!!me.steam || boss || free);                    // вход и Steam есть
   const cap = su.size * 2;
   const when = startText(su.start);
-  const g = { title: 'Запись на кастомки', text: '', btns: [], quiet: [], now: false, step: 0, steps: ['Вход', 'Steam', 'Запись', 'Лобби'] };
+  const g = { title: 'Запись на кастомки', text: '', btns: [], quiet: [], now: false, step: 0,
+    steps: free ? ['Вход', 'Запись', 'Лобби'] : ['Вход', 'Steam', 'Запись', 'Лобби'] };
   if (su.lobby) {
     const inside = !!me && su.inside.includes(me.id);
-    g.steps = idx >= 0 ? g.steps : ['Вход', 'Steam', 'Лобби'];
+    g.steps = idx >= 0 ? g.steps : free ? ['Вход', 'Лобби'] : ['Вход', 'Steam', 'Лобби'];
     g.step = !me ? 0 : !ready ? 1 : g.steps.length - 1;
     g.now = !inside;
     g.title = inside ? 'Ты уже в лобби' : 'Лобби создано — заходи';
@@ -45,7 +47,7 @@ export function signupHtml(su, o) {
     const main = left <= 0 && boss;
     const lead = left > 0 ? `Старт ${when}.` : main ? `Старт был ${when}. ` : `Время пришло: старт был ${when}. Ждём, когда ведущий создаст лобби.`;
     if (idx >= 0) {
-      g.step = 3;
+      g.step = g.steps.length - 1;
       g.title = `Ты записан — твой номер ${idx + 1}`;
       const spare = idx >= cap ? ` В первую игру идут первые ${cap} по списку. Ты в запасе: сыграешь в следующей — или в этой, если кто-то выше не придёт.` : '';
       g.text = main ? `${lead}Жми «Создать лобби»: всем записавшимся (их ${su.list.length}) появится кнопка «Войти в лобби», а в лобби они встанут по порядку записи.`
@@ -59,12 +61,12 @@ export function signupHtml(su, o) {
       g.text = `${lead} Ранг и героев сайт берёт из игры — по твоему Steam. Привяжи его, и запись завершится сама.`;
       g.btns = [btn('join', `${ICON.steam}<span>Привязать Steam</span>`, 'primary xl')];
     } else {
-      g.step = me ? 2 : 0;
+      g.step = me ? g.steps.length - 2 : 0;
       g.text = main ? `${lead}Жми «Создать лобби»: всем записавшимся (их ${su.list.length}) появится кнопка «Войти в лобби», а в лобби они встанут по порядку записи. Играешь сам — запишись.`
-        : `${lead} ${su.list.length ? `Уже записались ${su.list.length}. ` : ''}Кто раньше записался, тот раньше попадает в игру.${me ? '' : ' Жми «Записаться» — сайт проведёт через вход Twitch и Steam, это минута.'}`;
+        : `${lead} ${su.list.length ? `Уже записались ${su.list.length}. ` : ''}Кто раньше записался, тот раньше попадает в игру.${me ? '' : free ? ' Жми «Записаться» — нужен только вход через Twitch.' : ' Жми «Записаться» — сайт проведёт через вход Twitch и Steam, это минута.'}`;
       g.btns = [btn('join', 'Записаться', main ? 'xl' : 'primary xl')];
     }
-    if (main) { g.title = 'Время пришло — создавай лобби'; g.now = true; g.step = 3; }
+    if (main) { g.title = 'Время пришло — создавай лобби'; g.now = true; g.step = g.steps.length - 1; }
     if (boss && me.can_host) (main ? g.btns : g.quiet).unshift(btn('lobby', 'Создать лобби', main ? 'primary xl' : 'xl'));
     if (boss) g.quiet.push(btn('time', 'Изменить время', 'ghost'), btn('close', 'Закрыть запись', 'ghost'));
   }
@@ -123,7 +125,7 @@ export async function resumeSignup(list, refresh) {
     if (!want.get('signup', su.id)) continue;
     const boss = me.id === su.host.uid || me.admin;
     if (su.lobby || su.list.some((p) => p.uid === me.id)) { want.clear(); return; }
-    if (!me.steam && !boss) return;                           // ещё нужен Steam: на блоке стоит кнопка этого шага
+    if (!me.steam && !boss && su.steam !== false) return;     // ещё нужен Steam: на блоке стоит кнопка этого шага
     resuming = true;
     want.clear();
     try { const r = await call('/signup', { do: 'join', id: su.id }); toast(`Готово: ты записан, твой номер — ${r.n}`); } catch (e) { oops(e); }
@@ -158,7 +160,7 @@ export function signupClick(e, list, refresh) {
     const a = b.dataset.su;
     if (a === 'join') {
       // одна кнопка на все шаги: нет входа — ведём на Twitch, нет Steam — на Steam; запись потом завершится сама
-      if (!me) { want.set('signup', su.id); login(); } else if (!me.steam && !boss) { want.set('signup', su.id); linkSteam(); } else await send({ do: 'join' }, (r) => `Ты записан, твой номер — ${r.n}`);
+      if (!me) { want.set('signup', su.id); login(); } else if (!me.steam && !boss && su.steam !== false) { want.set('signup', su.id); linkSteam(); } else await send({ do: 'join' }, (r) => `Ты записан, твой номер — ${r.n}`);
     } else if (a === 'leave') await send({ do: 'leave' }, 'Ты отписался');          // игроку — без подтверждений
     else if (a === 'time') {
       const r = await askStart(su.start, { title: 'Время старта' });
@@ -170,7 +172,7 @@ export function signupClick(e, list, refresh) {
     } else if (a === 'enter') {
       // вход в лобби одним нажатием: записываем в него и открываем его страницу. Нет входа или Steam — страница лобби
       // проведёт через них и запишет сама (тот же want).
-      if (me && (me.steam || boss) && !su.inside.includes(me.id)) { try { await call(`/events/${su.lobby.id}/act`, { do: 'join' }); } catch (err) { /* уже в лобби */ } } else if (!me || !me.steam) want.set('lobby', su.lobby.id);
+      if (me && (me.steam || boss || su.steam === false) && !su.inside.includes(me.id)) { try { await call(`/events/${su.lobby.id}/act`, { do: 'join' }); } catch (err) { /* уже в лобби */ } } else if (!me || (!me.steam && su.steam !== false)) want.set('lobby', su.lobby.id);
       location.hash = '#/' + su.lobby.login;
     }
   })();
