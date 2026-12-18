@@ -6,13 +6,15 @@
 // Правило блока — одна кнопка и за руку (его же слова: «супер удобно, в одну кнопку… за ручку прям вело… лишних
 // подтверждений не было»): человек жмёт «Записаться» один раз. Если нужен вход через Twitch или Steam, кнопка ведёт
 // туда, а запись потом завершается сама (auth.js: want) — второй раз «Записаться» жать не надо. Шаги видны полоской.
-import { call } from './api.js?v=20261218213350';
+import { call } from './api.js?v=20261218214316';
 import {
   esc, ava, badgeImg, badgeName, fmt, toast, oops, confirmHold, ICON, startText, countdown, askStart, plural,
-} from './ui.js?v=20261218213350';
-import { user, login, linkSteam, want } from './auth.js?v=20261218213350';
+} from './ui.js?v=20261218214316';
+import { user, login, linkSteam, want } from './auth.js?v=20261218214316';
 
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
+// маленькая кнопка со значком из игры — тихие действия под главными (отписаться, время, закрыть)
+const tool = (act, label, icon, cls) => `<button class="afi-tool ${cls || ''}" data-su="${act}"><i class="uic" style="--i:url(../assets/ui/${icon}.svg)"></i><span>${label}</span></button>`;
 const btn = (act, label, cls) => `<button class="btn ${cls || ''}" data-su="${act}">${label}</button>`;
 const rank = (p) => (p.badge ? `${esc(badgeName(p.badge))}${p.pts != null ? ' · <span class="num">' + fmt(p.pts) + '</span>' : ''}` : 'без ранга');
 const steps = (list, at) => `<ol class="steps su-steps">${list.map((t, i) => `<li class="${i === at ? 'on' : i < at ? 'done' : ''}"><i>${i < at ? '✓' : i + 1}</i><span>${t}</span></li>`).join('')}</ol>`;
@@ -53,7 +55,7 @@ export function signupHtml(su, o) {
       g.text = main ? `${lead}Жми «Создать лобби»: всем записавшимся (их ${su.list.length}) появится кнопка «Войти в лобби», а в лобби они встанут по порядку записи.`
         : left > 0 ? `${lead} Больше ничего делать не нужно: когда ведущий создаст лобби, здесь появится кнопка «Войти в лобби».${spare}`
           : `Время пришло: старт был ${when}. Как только ведущий создаст лобби, здесь появится кнопка «Войти в лобби» — вкладку можно не закрывать.${spare}`;
-      g.quiet.push(btn('leave', 'Отписаться', 'ghost'));
+      g.quiet.push(tool('leave', 'Отписаться', 'icon_leave'));
     } else if (me && !ready) {
       g.step = 1;
       g.now = !!want.get('signup', su.id);                               // он уже нажал «Записаться» — ведём дальше
@@ -67,8 +69,8 @@ export function signupHtml(su, o) {
       g.btns = [btn('join', '<i class="uic" style="--i:url(../assets/ui/icon_play.svg)"></i><span>Записаться</span>', main ? 'xl' : 'primary xl')];
     }
     if (main) { g.title = 'Время пришло — создавай лобби'; g.now = true; g.step = g.steps.length - 1; }
-    if (boss && me.can_host) (main ? g.btns : g.quiet).unshift(btn('lobby', 'Создать лобби', main ? 'primary xl' : 'xl'));
-    if (boss) g.quiet.push(btn('time', 'Изменить время', 'ghost'), btn('close', 'Закрыть запись', 'ghost'));
+    if (boss && me.can_host) g.btns.unshift(btn('lobby', 'Создать лобби', main ? 'primary xl' : 'xl'));
+    if (boss) g.quiet.push(tool('time', 'Время старта', 'icon_watch'), tool('close', 'Закрыть запись', 'icon_x', 'red'));
   }
   const by = new Map(su.list.map((p) => [p.uid, p]));
   // Список делится чертой на игры: первые cap по записи — первая игра, дальше вторая или запас. Метка «следующая игра»
@@ -96,7 +98,8 @@ export function signupHtml(su, o) {
     // запас здесь не повторяем: он уже отделён чертой в списке выше
     pre = `<section class="card prelim"><header><h2>Предварительные команды</h2><span class="dim">по силе игроков и порядку записи · настоящие наберут капитаны в лобби</span></header>${games}</section>`;
   }
-  const buttons = g.btns.join('') + g.quiet.join('');
+  const buttons = g.btns.join('');
+  const tools = g.quiet.join('');
   // ---- афиша (вариант «Афиша», его выбор 18.12): крупно когда, кто ведёт, сколько уже идут, одна кнопка; арт — GPT Image
   const W = whenParts(su.start);
   const big = su.lobby ? 'Лобби <em>открыто</em>' : left > 0 ? `${W.day} <em>${W.time}</em>` : `Старт <em>${W.time}</em>`;
@@ -112,7 +115,7 @@ export function signupHtml(su, o) {
         <div class="afi-meta">${meta}</div>
         ${g.title !== 'Запись на кастомки' || idx >= 0 ? `<p class="afi-st"><b>${esc(g.title)}.</b> ${g.text}</p>` : ''}
       </div>
-      <div class="afi-r">${count}${buttons ? `<div class="afi-btns">${buttons}</div>` : ''}
+      <div class="afi-r">${count}${buttons ? `<div class="afi-btns">${buttons}</div>` : ''}${tools ? `<div class="afi-tools">${tools}</div>` : ''}
         ${n ? `<button class="lnk afi-who" data-su="who">${open ? 'скрыть список' : `кто записался · ${n}`}</button>` : ''}</div></div></section>
     <div class="su-more ${open ? '' : 'hide'}"><section class="card plist"><header><h2>Записались</h2><span class="dim num">${n}${n ? ' · по порядку записи' : ''}</span></header>
       ${rows ? `<div class="pgrid">${rows}</div>` : '<div class="empty">Пока никто не записался</div>'}</section>${pre}</div></div>`;

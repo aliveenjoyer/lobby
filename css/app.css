@@ -1964,3 +1964,12 @@ a.cs-who:hover b { text-decoration: underline; text-underline-offset: 3px; }
   .afi-in { padding: 0 16px 20px; }
   .afi-big { margin-top: 10px; font-size: 44px; }
 }
+/* тихие действия записи — строкой маленьких кнопок со значками под главными */
+.afi-btns .btn.xl + .btn.ghost { margin-left: 0; }
+.afi-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.afi-tool { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border: 0; border-radius: 10px; cursor: pointer;
+  background: rgba(10, 8, 10, .62); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #d8d8d8; font: inherit; font-size: 13px; font-weight: 500; }
+.afi-tool:hover { color: #fff; background: rgba(30, 26, 30, .8); }
+.afi-tool .uic { width: 14px; height: 14px; }
+.afi-tool.red { color: #ff8a82; }
+@media (max-width: 760px) { .afi-tools { justify-content: flex-start; } }
