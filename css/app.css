@@ -2005,3 +2005,9 @@ a.cs-who:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .cc-art .cc-chest { width: 92px; }
 .cc-art .cc-sk { width: 40px; }
 @media (max-width: 760px) { .hp-stack .chestcard .cc-t, .chestcard .cc-t { flex: 1 1 150px; } .chestcard .cc-t p { display: none; } }
+/* ПК: сундук, кнопка с подписью и лента — в одну строку (его правка 18.12: «на одной высоте, как было»); телефон — лента сверху */
+@media (min-width: 761px) {
+  .chestcard { flex-wrap: nowrap; }
+  .chestcard .cc-reel { order: 0; flex: 1 1 auto; align-self: stretch; }
+  .hp-stack .chestcard .cc-t, .chestcard .cc-t { flex: 0 0 300px; }
+}
