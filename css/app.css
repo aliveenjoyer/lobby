@@ -1700,3 +1700,9 @@ a.cs-who:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .ch-sk.on { outline: 2px solid #fff; outline-offset: 1px; }
 .hero.mn.skinned { object-position: top; }
 @media (prefers-reduced-motion: reduce) { .ch-got.pop img { animation: none; } }
+@media (max-width: 560px) {
+  .slot.wm .badge { display: none; }                  /* ранг и так написан под именем: место — своим героям */
+  .slot.wm .nm .tag:not(.win) { display: none; }
+  .ch-head { flex-direction: column; align-items: stretch; }
+  .ch-got img { width: 96px; }
+}

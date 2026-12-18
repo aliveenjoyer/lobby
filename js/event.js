@@ -1,15 +1,15 @@
 // Страница лобби. Правило одно: один шаг — одна главная кнопка.
 // Сверху «сцена»: что сейчас происходит и что нажать именно мне (игроку, капитану или ведущему).
 // Под ней комната: места капитанов, список игроков, команды, драфт героев.
-import { API, BASE, call, meta } from './api.js?v=20261218202534';
+import { API, BASE, call, meta } from './api.js?v=20261218203134';
 import {
   $, esc, ava, badgeImg, badgeName, heroImg, heroName, fmt, plural, clock, toast, oops, modal, head, closeModal,
   confirmHold, copy, rankPicker, pickedRank, ICON, morph,
-} from './ui.js?v=20261218202534';
-import { user, login, linkSteam, onUser, want } from './auth.js?v=20261218202534';
-import { BRAND } from './brand.js?v=20261218202534';
-import { mainsModal, mainImg } from './mains.js?v=20261218202534';
-import { scoreHtml, gameRow, openGame, feudHtml, ceremony, closeCeremony, favHtml } from './score.js?v=20261218202534';
+} from './ui.js?v=20261218203134';
+import { user, login, linkSteam, onUser, want } from './auth.js?v=20261218203134';
+import { BRAND } from './brand.js?v=20261218203134';
+import { mainsModal, mainImg } from './mains.js?v=20261218203134';
+import { scoreHtml, gameRow, openGame, feudHtml, ceremony, closeCeremony, favHtml } from './score.js?v=20261218203134';
 
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
 const TEAM_GEN = { a: 'Янтаря', b: 'Сапфира' };
@@ -625,8 +625,8 @@ export function mountEvent(root, id, opt) {
           : 'Ждём двух капитанов. Хочешь набирать команду сам — нажми «Стать капитаном» ниже.';
     if (stayOf(uid)) g.text = `Твоя команда выиграла — вы играете следующую игру (это ${stayOf(uid) + 1}-я подряд, максимум ${st.settings.stay_max || 3}). Ждём, когда ведущий откроет набор соперников.`;
     // свои герои и Steam — тихими кнопками: капитанам проще, но не обязательно
-    if (st.settings.mains && !(user.me && user.me.own_mains) && !(card(uid).mains || []).length) g.btns = [S('mains', 'Выбрать своих героев')];
-    else if (user.me && !user.me.steam && st.settings.need_steam === false) g.quiet = [Q('steam', 'Привязать Steam — будет виден ранг')];
+    if (st.settings.mains && !(user.me && user.me.own_mains) && !(card(uid).mains || []).length) { g.btns = [S('mains', 'Свои герои и сундук скинов')]; g.uses = ['mains']; }
+    else if (user.me && !user.me.steam && st.settings.need_steam === false) { g.quiet = [Q('steam', 'Привязать Steam — будет виден ранг')]; g.uses = ['steam']; }
     return g;
   }
 
@@ -713,7 +713,7 @@ export function mountEvent(root, id, opt) {
     } else if (!gate() && !['live', 'done'].includes(ph)) {
       b.push(['join', caps() ? 'Записаться' : 'Записаться на игру', 'ok']);
     }
-    if (st.settings.mains && w) b.push(['mains', me.own_mains ? 'Мои герои' : 'Выбрать своих героев']);
+    if (st.settings.mains && w) b.push(['mains', me.own_mains ? 'Мои герои и скины' : 'Свои герои и сундук']);
     if (!me.steam && st.settings.need_steam === false && w) b.push(['steam', 'Привязать Steam']);
     const role = roleOf(uid);
     const buttons = b.filter((x) => !used.includes(x[0])).map(([a, t, cl]) => btn(a, t, 'sm ' + (cl || ''))).join('');
