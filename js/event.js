@@ -1,15 +1,15 @@
 // Страница лобби. Правило одно: один шаг — одна главная кнопка.
 // Сверху «сцена»: что сейчас происходит и что нажать именно мне (игроку, капитану или ведущему).
 // Под ней комната: места капитанов, список игроков, команды, драфт героев.
-import { API, BASE, call, meta } from './api.js?v=20261218210410';
+import { API, BASE, call, meta } from './api.js?v=20261218212646';
 import {
   $, esc, ava, badgeImg, badgeName, heroImg, heroName, fmt, plural, clock, toast, oops, modal, head, closeModal,
   confirmHold, copy, rankPicker, pickedRank, ICON, morph,
-} from './ui.js?v=20261218210410';
-import { user, login, linkSteam, onUser, want } from './auth.js?v=20261218210410';
-import { BRAND } from './brand.js?v=20261218210410';
-import { mainsModal, mainImg } from './mains.js?v=20261218210410';
-import { scoreHtml, gameRow, openGame, feudHtml, ceremony, closeCeremony, favHtml } from './score.js?v=20261218210410';
+} from './ui.js?v=20261218212646';
+import { user, login, linkSteam, onUser, want } from './auth.js?v=20261218212646';
+import { BRAND } from './brand.js?v=20261218212646';
+import { mainsModal, mainImg } from './mains.js?v=20261218212646';
+import { scoreHtml, gameRow, openGame, feudHtml, ceremony, closeCeremony, favHtml } from './score.js?v=20261218212646';
 
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
 const TEAM_GEN = { a: 'Янтаря', b: 'Сапфира' };

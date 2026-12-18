@@ -1900,3 +1900,43 @@ a.cs-who:hover b { text-decoration: underline; text-underline-offset: 3px; }
   body.lobbypage .merow .lbl, body.lobbypage .merow .rk { display: none; }
   body.lobbypage .merow .btn.ok { height: 42px; padding: 0 18px; border-radius: 12px; }
 }
+
+/* ---------- запись на кастомки афишей (18.12, его выбор «Афишу давай»; арт — GPT Image, assets/afisha) */
+.su.afisha { margin-bottom: 18px; }
+.afi { position: relative; isolation: isolate; overflow: hidden; min-height: 330px; display: flex; align-items: flex-end; border-radius: 22px;
+  background: #0d0b0c var(--art) 72% 12% / cover no-repeat; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); }
+.afi::before { content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(8, 8, 8, .94) 0%, rgba(8, 8, 8, .78) 34%, rgba(8, 8, 8, .15) 64%, rgba(8, 8, 8, 0) 80%), linear-gradient(0deg, rgba(8, 8, 8, .65), transparent 55%); }
+.afi.now { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .85), 0 24px 60px rgba(0, 0, 0, .35); }
+.afi-in { width: 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 28px 30px; }
+.afi-l { min-width: 0; max-width: 620px; }
+.afi-host { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-weight: 600; color: #dedede; }
+.afi-pg { font-size: 13px; font-weight: 500; color: #bdbdbd; border-bottom: 1px solid rgba(255, 255, 255, .25); }
+.afi-pg:hover { color: #fff; }
+.afi-big { margin: 14px 0 10px; font-size: clamp(44px, 6.2vw, 68px); line-height: .95; font-weight: 900; letter-spacing: -.04em; }
+.afi-big em { font-style: normal; background: linear-gradient(90deg, var(--amber-hi), var(--sapph-hi)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.afi-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: #c4c4c4; font-size: 14.5px; }
+.afi-meta b { color: #fff; }
+.afi-stack { display: flex; }
+.afi-stack .ava { margin-left: -9px; box-shadow: 0 0 0 2px #0d0b0c; }
+.afi-stack .ava:first-child { margin-left: 0; }
+.afi-st { margin-top: 12px; max-width: 560px; font-size: 14.5px; color: #cfcfcf; }
+.afi-st b { color: #fff; }
+.afi-r { flex: none; display: grid; justify-items: end; gap: 10px; }
+.afi-cd { padding: 7px 11px; border-radius: 9px; background: rgba(0, 0, 0, .5); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 13.5px; color: #cfcfcf; }
+.afi-cd b { color: #fff; font-weight: 700; font-size: 15px; }
+.afi-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.afi-btns .btn.xl { height: 54px; border-radius: 14px; padding: 0 26px; font-weight: 800; }
+.afi-btns .btn.ghost { height: 54px; }
+.afi-btns .btn .uic { width: 13px; height: 13px; margin-right: 2px; }
+.afi-who { font-size: 13px; color: #cfcfcf; }
+.su-more { margin-top: 12px; }
+@media (max-width: 760px) {
+  .afi { min-height: 520px; background-position: 72% 0; background-size: auto 62%; background-color: #0d0b0c; }
+  .afi::before { background: linear-gradient(0deg, rgba(8, 8, 8, .98) 0%, rgba(8, 8, 8, .9) 46%, rgba(8, 8, 8, .2) 66%, rgba(8, 8, 8, 0) 80%); }
+  .afi-in { flex-direction: column; align-items: stretch; padding: 22px 18px; gap: 16px; }
+  .afi-r { justify-items: stretch; }
+  .afi-cd { justify-self: start; }
+  .afi-btns .btn.xl { flex: 1 1 100%; }
+  .afi-who { justify-self: center; }
+}

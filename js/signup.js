@@ -6,11 +6,11 @@
 // Правило блока — одна кнопка и за руку (его же слова: «супер удобно, в одну кнопку… за ручку прям вело… лишних
 // подтверждений не было»): человек жмёт «Записаться» один раз. Если нужен вход через Twitch или Steam, кнопка ведёт
 // туда, а запись потом завершается сама (auth.js: want) — второй раз «Записаться» жать не надо. Шаги видны полоской.
-import { call } from './api.js?v=20261218210410';
+import { call } from './api.js?v=20261218212646';
 import {
-  esc, ava, badgeImg, badgeName, fmt, toast, oops, confirmHold, ICON, startText, countdown, askStart,
-} from './ui.js?v=20261218210410';
-import { user, login, linkSteam, want } from './auth.js?v=20261218210410';
+  esc, ava, badgeImg, badgeName, fmt, toast, oops, confirmHold, ICON, startText, countdown, askStart, plural,
+} from './ui.js?v=20261218212646';
+import { user, login, linkSteam, want } from './auth.js?v=20261218212646';
 
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
 const btn = (act, label, cls) => `<button class="btn ${cls || ''}" data-su="${act}">${label}</button>`;
@@ -64,7 +64,7 @@ export function signupHtml(su, o) {
       g.step = me ? g.steps.length - 2 : 0;
       g.text = main ? `${lead}Жми «Создать лобби»: всем записавшимся (их ${su.list.length}) появится кнопка «Войти в лобби», а в лобби они встанут по порядку записи. Играешь сам — запишись.`
         : `${lead} ${su.list.length ? `Уже записались ${su.list.length}. ` : ''}Кто раньше записался, тот раньше попадает в игру.${me ? '' : free ? ' Жми «Записаться» — нужен только вход через Twitch.' : ' Жми «Записаться» — сайт проведёт через вход Twitch и Steam, это минута.'}`;
-      g.btns = [btn('join', 'Записаться', main ? 'xl' : 'primary xl')];
+      g.btns = [btn('join', '<i class="uic" style="--i:url(../assets/ui/icon_play.svg)"></i><span>Записаться</span>', main ? 'xl' : 'primary xl')];
     }
     if (main) { g.title = 'Время пришло — создавай лобби'; g.now = true; g.step = g.steps.length - 1; }
     if (boss && me.can_host) (main ? g.btns : g.quiet).unshift(btn('lobby', 'Создать лобби', main ? 'primary xl' : 'xl'));
@@ -96,16 +96,42 @@ export function signupHtml(su, o) {
     // запас здесь не повторяем: он уже отделён чертой в списке выше
     pre = `<section class="card prelim"><header><h2>Предварительные команды</h2><span class="dim">по силе игроков и порядку записи · настоящие наберут капитаны в лобби</span></header>${games}</section>`;
   }
-  const timer = !su.lobby && left > 0 ? `<div class="su-clock"><span>до старта</span><b class="stclock mono long" data-su-until="${su.start}">${countdown(left)}</b></div>` : '';
   const buttons = g.btns.join('') + g.quiet.join('');
-  return `<div class="su" data-su-id="${esc(su.id)}"><section class="stage ${g.now ? 'now' : ''}">
-      <div class="su-head">${ava(su.host, 's')}<b>Кастомки ${esc(su.host.name)}</b>${su.host.live ? '<span class="chip live">LIVE</span>' : ''}
-        ${o && o.here ? '' : `<a class="plink on" href="#/${esc(su.host.login)}">страница ведущего</a>`}</div>
-      ${steps(g.steps, g.step)}
-      <div class="stbody"><div class="sthead ${timer ? 'longt' : ''}"><div><h2 class="sttitle">${esc(g.title).replace(/ — /g, '&nbsp;— ')}</h2><p class="sttext">${g.text}</p></div>${timer}</div>
-        ${buttons ? `<div class="stbtns">${buttons}</div>` : ''}</div></section>
-    <section class="card plist"><header><h2>Записались</h2><span class="dim num">${n}${n ? ' · по порядку записи' : ''}${n <= cap ? `<span class="su-wide"> · в одной игре ${cap}</span>` : ''}</span></header>
-      ${rows ? `<div class="pgrid">${rows}</div>` : '<div class="empty">Пока никто не записался. Будь первым.</div>'}</section>${pre}</div>`;
+  // ---- афиша (вариант «Афиша», его выбор 18.12): крупно когда, кто ведёт, сколько уже идут, одна кнопка; арт — GPT Image
+  const W = whenParts(su.start);
+  const big = su.lobby ? 'Лобби <em>открыто</em>' : left > 0 ? `${W.day} <em>${W.time}</em>` : `Старт <em>${W.time}</em>`;
+  const stack = su.list.slice(0, 5).map((p) => ava(p, 's')).join('');
+  const meta = `${n ? `<span class="afi-stack">${stack}</span>` : ''}<span><b>${n ? `${n} ${plural(n, 'записался', 'записались', 'записались')}` : 'Пока никого'}</b>${n < cap ? ` · в игре ${cap} мест` : ''}${W.local ? ` · по Москве, у тебя ${W.local}` : ''}</span>`;
+  const count = !su.lobby && left > 0 ? `<span class="afi-cd">через <b class="mono" data-su-until="${su.start}">${countdown(left)}</b></span>` : '';
+  const open = OPEN.has(su.id);
+  const art = AFISHA[su.host.login] || AFISHA[''];
+  return `<div class="su afisha" data-su-id="${esc(su.id)}"><section class="afi ${g.now ? 'now' : ''}" style="--art:url(../${art})">
+      <div class="afi-in"><div class="afi-l">
+        <div class="afi-host">${ava(su.host, 's')}<span>Кастомки ${esc(su.host.name)}</span>${su.host.live ? '<span class="chip live">LIVE</span>' : ''}${o && o.here ? '' : `<a class="afi-pg" href="#/${esc(su.host.login)}">страница ведущего</a>`}</div>
+        <h2 class="afi-big">${big}</h2>
+        <div class="afi-meta">${meta}</div>
+        ${g.title !== 'Запись на кастомки' || idx >= 0 ? `<p class="afi-st"><b>${esc(g.title)}.</b> ${g.text}</p>` : ''}
+      </div>
+      <div class="afi-r">${count}<div class="afi-btns">${buttons}</div>
+        ${n ? `<button class="lnk afi-who" data-su="who">${open ? 'скрыть список' : `кто записался · ${n}`}</button>` : ''}</div></div></section>
+    <div class="su-more ${open ? '' : 'hide'}"><section class="card plist"><header><h2>Записались</h2><span class="dim num">${n}${n ? ' · по порядку записи' : ''}</span></header>
+      ${rows ? `<div class="pgrid">${rows}</div>` : '<div class="empty">Пока никто не записался</div>'}</section>${pre}</div></div>`;
+}
+
+// какие записи раскрыты списком (живёт, пока открыта вкладка: блок перерисовывается каждые 15 с)
+const OPEN = new Set();
+// арт афиши: у ведущего свой, остальным общий (GPT Image по артам героев Deadlock)
+const AFISHA = { '': 'assets/afisha/lobby.jpg', sashawaify: 'assets/afisha/sashawaify.jpg' };
+// «Завтра» / «Сегодня» / «20 декабря», время по Москве и время зрителя, если оно другое
+function whenParts(ts) {
+  const MSK = 'Europe/Moscow';
+  const d = new Date(ts * 1000);
+  const day = (x) => x.toLocaleDateString('ru-RU', { timeZone: MSK, day: 'numeric', month: 'long' });
+  const time = d.toLocaleTimeString('ru-RU', { timeZone: MSK, hour: '2-digit', minute: '2-digit' });
+  const dd = day(d);
+  const name = dd === day(new Date()) ? 'Сегодня' : dd === day(new Date(Date.now() + 86400000)) ? 'Завтра' : dd;
+  const local = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  return { day: name, time, local: local !== time ? local : '' };
 }
 
 // Ведущий открывает запись: спрашиваем время (по умолчанию — ближайшие 18:00 по Москве). -> true, если открыл.
@@ -145,6 +171,12 @@ export function signupClick(e, list, refresh) {
   const su = box && (list || []).find((x) => x.id === box.dataset.suId);
   if (!su) return false;
   e.preventDefault();
+  if (b.dataset.su === 'who') {                       // «кто записался»: список раскрывается под афишей
+    if (OPEN.has(su.id)) OPEN.delete(su.id); else OPEN.add(su.id);
+    box.querySelector('.su-more').classList.toggle('hide', !OPEN.has(su.id));
+    b.textContent = OPEN.has(su.id) ? 'скрыть список' : `кто записался · ${su.list.length}`;
+    return true;
+  }
   const me = user.me;
   const boss = !!me && (me.id === su.host.uid || me.admin);
   const send = async (body, ok) => {
