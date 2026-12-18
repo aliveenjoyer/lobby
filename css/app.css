@@ -2019,3 +2019,7 @@ a.cs-who:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .chestcard .cc-t .btn:hover { background: rgba(212, 134, 11, .1); border-color: rgba(240, 181, 74, .8); color: #fff3d6; }
 .chestcard .cc-t .btn svg { width: 16px; height: 16px; }
 @media (max-width: 760px) { .chestcard .cc-t .btn { width: auto; } }
+/* ранг от ведущего в профиле игрока */
+.ovr { margin-bottom: 16px; }
+.ovr-b { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ovr-b .pickers { flex: 0 1 360px; }

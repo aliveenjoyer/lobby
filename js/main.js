@@ -1,17 +1,17 @@
 // Лобби: маршруты, шапка, главная, профиль, страница ведущего.
-import { call, meta, loadMeta, session } from './api.js?v=20261218215906';
+import { call, meta, loadMeta, session } from './api.js?v=20261218223955';
 import {
   $, esc, ava, badgeImg, badgeName, heroImg, heroName, fmt, plural, toast, oops, modal, head, confirmHold, closeModal,
-  ICON, dateRu,
-} from './ui.js?v=20261218215906';
-import { user, onUser, refreshMe, login, logout, linkSteam, setUser } from './auth.js?v=20261218215906';
-import { mountEvent } from './event.js?v=20261218215906';
-import { profileBlocks, profileClick } from './profile.js?v=20261218215906';
-import { gameRow, openGame } from './score.js?v=20261218215906';
-import { mountStats } from './stats.js?v=20261218215906';
-import { signupHtml, signupClick, openSignup, resumeSignup } from './signup.js?v=20261218215906';
-import { BRAND } from './brand.js?v=20261218215906';
-import { mainsModal, mainImg, SKINS, skinSrc, skinViewer, RARITY } from './mains.js?v=20261218215906';
+  ICON, dateRu, rankPicker, pickedRank,
+} from './ui.js?v=20261218223955';
+import { user, onUser, refreshMe, login, logout, linkSteam, setUser } from './auth.js?v=20261218223955';
+import { mountEvent } from './event.js?v=20261218223955';
+import { profileBlocks, profileClick } from './profile.js?v=20261218223955';
+import { gameRow, openGame } from './score.js?v=20261218223955';
+import { mountStats } from './stats.js?v=20261218223955';
+import { signupHtml, signupClick, openSignup, resumeSignup } from './signup.js?v=20261218223955';
+import { BRAND } from './brand.js?v=20261218223955';
+import { mainsModal, mainImg, SKINS, skinSrc, skinViewer, RARITY } from './mains.js?v=20261218223955';
 
 const view = $('#view');
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
@@ -365,8 +365,29 @@ async function userPage(login, fresh) {
         ${c.steam ? `<a class="chip" href="https://statlocker.gg/profile/${c.steam}" target="_blank" rel="noopener">Statlocker</a>` : ''}
         ${c.host ? `<a class="chip" href="#/${esc(c.login)}">страница ведущего</a>` : ''}
         ${c.games ? `<span class="chip">${c.games} ${plural(c.games, 'игра', 'игры', 'игр')} на сайте, побед ${c.wins}</span>` : ''}` };
-  view.innerHTML = profileBlocks(c, c.more, who, c.played);
-  view.onclick = (e) => { profileClick(e, c.played, user.me && user.me.id); };
+  // Ранг от ведущего прямо в профиле (его просьба 18.12): ведущий ставит игроку ранг для своих кастомок без лобби.
+  // На сайте Саши админ и помощники ставят за неё.
+  const me = user.me;
+  const forHost = me && me.can_host ? (BRAND ? BRAND.host : me.login) : null;
+  const cur = forHost && c.overrides ? c.overrides[forHost] || 0 : 0;
+  const rankBox = forHost ? `<section class="card ovr"><header><h2>${forHost === me.login ? 'Ранг от ведущего' : `Ранг на кастомках ${esc(forHost)}`}</h2>
+      <span class="dim">твоя оценка главнее ранга из игры</span></header>
+      <div class="body ovr-b">${rankPicker('u-rank', cur)}<button class="btn primary" data-ovr="save">Сохранить ранг</button>${cur ? '<button class="btn ghost" data-ovr="off">Сбросить</button>' : ''}</div></section>` : '';
+  view.innerHTML = rankBox + profileBlocks(c, c.more, who, c.played);
+  view.onclick = async (e) => {
+    const o = e.target.closest('[data-ovr]');
+    if (o) {
+      const badge = o.dataset.ovr === 'off' ? null : pickedRank('u-rank');
+      if (o.dataset.ovr === 'save' && !badge) { toast('Выбери ранг', true); return; }
+      try {
+        await call('/override', { login: c.login, badge, for: forHost });
+        toast(badge ? `Ранг сохранён: ${badgeName(badge)}` : 'Поправка сброшена — снова ранг из игры');
+        userPage(login, fresh);
+      } catch (err) { oops(err); }
+      return;
+    }
+    profileClick(e, c.played, user.me && user.me.id);
+  };
 }
 
 // ---------------------------------------------------------------- страница ведущего
