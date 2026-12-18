@@ -1,17 +1,17 @@
 // Лобби: маршруты, шапка, главная, профиль, страница ведущего.
-import { call, meta, loadMeta, session } from './api.js?v=20261218212646';
+import { call, meta, loadMeta, session } from './api.js?v=20261218212845';
 import {
   $, esc, ava, badgeImg, badgeName, heroImg, heroName, fmt, plural, toast, oops, modal, head, confirmHold, closeModal,
   ICON, dateRu,
-} from './ui.js?v=20261218212646';
-import { user, onUser, refreshMe, login, logout, linkSteam, setUser } from './auth.js?v=20261218212646';
-import { mountEvent } from './event.js?v=20261218212646';
-import { profileBlocks, profileClick } from './profile.js?v=20261218212646';
-import { gameRow, openGame } from './score.js?v=20261218212646';
-import { mountStats } from './stats.js?v=20261218212646';
-import { signupHtml, signupClick, openSignup, resumeSignup } from './signup.js?v=20261218212646';
-import { BRAND } from './brand.js?v=20261218212646';
-import { mainsModal, mainImg } from './mains.js?v=20261218212646';
+} from './ui.js?v=20261218212845';
+import { user, onUser, refreshMe, login, logout, linkSteam, setUser } from './auth.js?v=20261218212845';
+import { mountEvent } from './event.js?v=20261218212845';
+import { profileBlocks, profileClick } from './profile.js?v=20261218212845';
+import { gameRow, openGame } from './score.js?v=20261218212845';
+import { mountStats } from './stats.js?v=20261218212845';
+import { signupHtml, signupClick, openSignup, resumeSignup } from './signup.js?v=20261218212845';
+import { BRAND } from './brand.js?v=20261218212845';
+import { mainsModal, mainImg } from './mains.js?v=20261218212845';
 
 const view = $('#view');
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
@@ -377,7 +377,7 @@ async function hostPage(login, fresh, obs) {
     lastKey = key;
     if (unmount) { unmount(); unmount = null; }
     shown = want;
-    if (BRAND && login === BRAND.host && !obs) brandHero(want ? 'slim' : h.signup ? null : 'full', h);      // открыта запись — главная картинка страницы афиша, обложку не дублируем
+    if (BRAND && login === BRAND.host && !obs) brandHero(want || h.signup ? 'slim' : 'full', h);      // открыта запись — крупно афиша, обложка Саши узкой полосой (на афише другие герои)
     if (want) { view.onclick = null; unmount = mountEvent(view, want, { obs }); return; }
     if (obs) { view.innerHTML = ''; return; }
     const hs = h.host;
