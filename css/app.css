@@ -1660,3 +1660,43 @@ a.cs-who:hover b { text-decoration: underline; text-underline-offset: 3px; }
   .rdo-pill { height: 46px; padding: 0 6px 0 12px; }
   .rdo-t small { max-width: 140px; }
 }
+
+/* ---------- свои герои игроков и «победители остаются» (18.12) */
+.slot.wm .mains, .people .slot.wm .mains, .arena.three .team .slot.wm .mains { display: flex; }
+.slot .mains .hero.mn, .rchip .mains .hero.mn { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; background: var(--card3); }
+.pgrid:has(.slot.wm) { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+.rchip .mains { display: inline-flex; gap: 2px; margin-left: 4px; }
+.rchip .mains .hero.mn { width: 20px; height: 20px; border-radius: 5px; }
+.tag.win { color: #2a1a00; background: linear-gradient(90deg, #ffe7a8, #f3c98b); border-color: transparent; font-weight: 600; }
+.mpick { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 14px; }
+.mpick span { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px 0 4px; border-radius: 10px; background: var(--card2); font-weight: 600; }
+.mpick .mp-on img { width: 32px; height: 32px; border-radius: 7px; object-fit: cover; }
+.mpick .mp-off { width: 40px; padding: 0; justify-content: center; color: var(--mute); border: 1px dashed var(--line2); background: none; }
+.hcard[data-n]:not([data-n=""])::after { content: attr(data-n); position: absolute; z-index: 2; top: 6px; left: 6px; width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; background: #fff; color: #000; font-size: 12px; font-weight: 700; }
+.card .row > .hero.mn { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
+
+/* ---------- сундук скинов в окне «Мои герои» (18.12) */
+.chest { margin: 4px 0 16px; padding: 14px 16px; border-radius: 14px; background: var(--card2); }
+.ch-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.ch-head p { margin-top: 3px; font-size: 13.5px; }
+.ch-got { display: flex; gap: 16px; align-items: center; margin-top: 14px; }
+.ch-got img { width: 120px; aspect-ratio: 640 / 840; border-radius: 10px; object-fit: cover; box-shadow: 0 0 0 1px var(--line2); }
+.ch-got.gold img { box-shadow: 0 0 0 1px var(--amber), 0 10px 30px rgba(212, 134, 11, .25); }
+.ch-got.chaos img { box-shadow: 0 0 0 1px #c77dff, 0 10px 34px rgba(199, 125, 255, .3); }
+.ch-got.pop img { animation: chpop .55s cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes chpop { from { transform: rotateY(90deg) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+.ch-info { display: grid; gap: 4px; justify-items: start; }
+.ch-info b { font-size: 18px; font-weight: 600; }
+.ch-info .row { margin-top: 8px; }
+.ch-r { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #c9d1dc; }
+.ch-got.gold .ch-r { color: var(--amber-hi); }
+.ch-got.chaos .ch-r { color: #dcb3ff; }
+.ch-own { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.ch-sk { width: 40px; height: 52px; padding: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--line2); background: none; cursor: pointer; }
+.ch-sk img { width: 100%; height: 100%; object-fit: cover; }
+.ch-sk.gold { border-color: rgba(212, 134, 11, .6); }
+.ch-sk.chaos { border-color: rgba(199, 125, 255, .7); }
+.ch-sk.on { outline: 2px solid #fff; outline-offset: 1px; }
+.hero.mn.skinned { object-position: top; }
+@media (prefers-reduced-motion: reduce) { .ch-got.pop img { animation: none; } }

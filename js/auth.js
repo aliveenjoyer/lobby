@@ -1,6 +1,7 @@
 // Вход через Twitch (по коду, как в кликере) и привязка Steam.
-import { call, session, BASE, meta, DEV } from './api.js?v=20261218195723';
-import { modal, head, oops, esc, $, ICON, toast } from './ui.js?v=20261218195723';
+import { call, session, BASE, meta, DEV } from './api.js?v=20261218202534';
+import { modal, head, oops, esc, $, ICON, toast } from './ui.js?v=20261218202534';
+import { BRAND } from './brand.js?v=20261218202534';
 
 export const user = { me: null };
 const subs = new Set();
@@ -36,7 +37,7 @@ export async function refreshMe() {
 // и во встроенных браузерах вход по коду терял людей. -> false, если так войти нельзя: тогда вход идёт по коду.
 function loginRedirect() {
   const m = meta.login || {};
-  if (!m.redirect || !m.client || !window.crypto || DEV) return false;        // у себя Twitch выдуманный: уходить некуда
+  if (!m.redirect || !m.client || !window.crypto || DEV || (BRAND && BRAND.codeLogin)) return false;        // у себя Twitch выдуманный: уходить некуда
   const state = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
   try {
     if (sessionStorage.getItem('lobby.login') === 'code') return false;       // прошлый возврат с Twitch не удался

@@ -1,13 +1,15 @@
 // Страница лобби. Правило одно: один шаг — одна главная кнопка.
 // Сверху «сцена»: что сейчас происходит и что нажать именно мне (игроку, капитану или ведущему).
 // Под ней комната: места капитанов, список игроков, команды, драфт героев.
-import { API, BASE, call, meta } from './api.js?v=20261218195723';
+import { API, BASE, call, meta } from './api.js?v=20261218202534';
 import {
   $, esc, ava, badgeImg, badgeName, heroImg, heroName, fmt, plural, clock, toast, oops, modal, head, closeModal,
   confirmHold, copy, rankPicker, pickedRank, ICON, morph,
-} from './ui.js?v=20261218195723';
-import { user, login, linkSteam, onUser, want } from './auth.js?v=20261218195723';
-import { scoreHtml, gameRow, openGame, feudHtml, ceremony, closeCeremony, favHtml } from './score.js?v=20261218195723';
+} from './ui.js?v=20261218202534';
+import { user, login, linkSteam, onUser, want } from './auth.js?v=20261218202534';
+import { BRAND } from './brand.js?v=20261218202534';
+import { mainsModal, mainImg } from './mains.js?v=20261218202534';
+import { scoreHtml, gameRow, openGame, feudHtml, ceremony, closeCeremony, favHtml } from './score.js?v=20261218202534';
 
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
 const TEAM_GEN = { a: 'Янтаря', b: 'Сапфира' };
@@ -62,6 +64,9 @@ export function mountEvent(root, id, opt) {
   const blind = () => !!st.settings.blind && caps() && !st.settings.random_teams && ['gather', 'pick'].includes(st.phase) && !isHost();
   const rankLine = (c) => (blind() ? 'ранг скрыт' : c.badge ? `${esc(badgeName(c.badge))}${c.pts != null && !opt.obs ? ' · <span class="num">' + fmt(c.pts) + '</span>' : ''}`
     : (c.flags || []).includes('calib') ? 'без ранга: калибровка' : 'без ранга');
+  // «Победители остаются»: сколько игр подряд игрок уже выиграл (для пометки в списке)
+  const stayOf = (uid) => (st.stay && st.stay.uids.includes(uid) ? (st.streak || {})[uid] || 1 : 0);
+  const selfCaps = () => st.settings.self_caps !== false;
   function voteCount() {
     const cnt = {};
     for (const t of Object.values(st.votes)) cnt[t] = (cnt[t] || 0) + 1;
@@ -270,6 +275,7 @@ export function mountEvent(root, id, opt) {
         g.btns = [P('next', 'Следующая игра')];
         if (r) g.quiet = [Q('win_' + (r.winner === 'a' ? 'b' : 'a'), `Исправить итог: победил ${TEAM[r.winner === 'a' ? 'b' : 'a']}`)];
       } else g.text += ' Следующую игру начнёт ведущий: когда откроется запись, отметь «готов».';
+      if (r && st.settings.stay) g.text += ` Победители остаются на следующую игру (подряд не больше ${st.settings.stay_max || 3}), проигравшие уходят в конец списка — чтобы сыграть ещё, отметь «Я готов».`;
       return g;
     }
 
@@ -578,7 +584,9 @@ export function mountEvent(root, id, opt) {
         g.uses = ['copy_link'];
       } else {
         g.title = ca || cb ? 'Нужен второй капитан' : 'Нужны два капитана';
-        g.text = ca || cb ? 'Кто-то из игроков нажимает «Стать капитаном». Или запусти голосование — тогда обоих выберут игроки.'
+        g.text = st.stay && (ca || cb) ? `Победители прошлой игры («${TEAM[st.stay.team]}») остаются командой. Назначь капитана соперникам — кнопка «Назначить капитана» — или запусти голосование.`
+          : !selfCaps() ? (ca || cb ? 'Назначь второго капитана кнопкой «Назначить капитана» ниже или запусти голосование.' : 'Назначь двух капитанов кнопками «Назначить капитана» ниже — или запусти голосование: игроки за 30 секунд выберут двоих.')
+          : ca || cb ? 'Кто-то из игроков нажимает «Стать капитаном». Или запусти голосование — тогда обоих выберут игроки.'
           : 'Запусти голосование: игроки за 30 секунд выберут двоих. Или двое сами нажимают «Стать капитаном» ниже.';
         g.btns = [P('vote_open', 'Капитаны по голосованию')];
       }
@@ -590,6 +598,7 @@ export function mountEvent(root, id, opt) {
       const pre = uid ? (st.signup || []).indexOf(uid) : -1;
       offerJoin(pre >= 0 ? `Ты записывался заранее, твой номер — ${pre + 1}. Заходи: в списке встанешь по порядку записи, впереди тех, кто записался позже.`
         : rnd ? `${nPool ? `Уже записались ${nPool}. ` : ''}Запишись: сегодня команды раздаёт жребий.`
+          : !selfCaps() ? `${nPool ? `Уже записались ${nPool}. ` : ''}Запишись в список: капитанов и набор команд откроет ведущий. Кто раньше записался, тот раньше играет.`
           : `${nPool ? `Уже записались ${nPool}. ` : ''}Запишись игроком — или сразу нажми «Стать капитаном» ниже и набирай свою команду.`);
       return g;
     }
@@ -612,7 +621,12 @@ export function mountEvent(root, id, opt) {
     g.title = 'Ты в списке игроков';
     g.text = rnd ? 'Сегодня без капитанов: команды раздаст жребий. Ждём, когда ведущий нажмёт «Раздать команды».'
       : ca && cb ? 'Капитаны выбраны. Ждём, когда ведущий начнёт набор команд.'
-        : 'Ждём двух капитанов. Хочешь набирать команду сам — нажми «Стать капитаном» ниже.';
+        : !selfCaps() ? 'Ждём, когда ведущий назначит капитанов и откроет набор команд.'
+          : 'Ждём двух капитанов. Хочешь набирать команду сам — нажми «Стать капитаном» ниже.';
+    if (stayOf(uid)) g.text = `Твоя команда выиграла — вы играете следующую игру (это ${stayOf(uid) + 1}-я подряд, максимум ${st.settings.stay_max || 3}). Ждём, когда ведущий откроет набор соперников.`;
+    // свои герои и Steam — тихими кнопками: капитанам проще, но не обязательно
+    if (st.settings.mains && !(user.me && user.me.own_mains) && !(card(uid).mains || []).length) g.btns = [S('mains', 'Выбрать своих героев')];
+    else if (user.me && !user.me.steam && st.settings.need_steam === false) g.quiet = [Q('steam', 'Привязать Steam — будет виден ранг')];
     return g;
   }
 
@@ -699,6 +713,8 @@ export function mountEvent(root, id, opt) {
     } else if (!gate() && !['live', 'done'].includes(ph)) {
       b.push(['join', caps() ? 'Записаться' : 'Записаться на игру', 'ok']);
     }
+    if (st.settings.mains && w) b.push(['mains', me.own_mains ? 'Мои герои' : 'Выбрать своих героев']);
+    if (!me.steam && st.settings.need_steam === false && w) b.push(['steam', 'Привязать Steam']);
     const role = roleOf(uid);
     const buttons = b.filter((x) => !used.includes(x[0])).map(([a, t, cl]) => btn(a, t, 'sm ' + (cl || ''))).join('');
     return `<div class="merow"><span class="lbl">Ты</span>${ava(me, 's')}<b>${esc(me.name)}</b>
@@ -766,9 +782,12 @@ export function mountEvent(root, id, opt) {
     else if (st.lobby && st.lobby.mode === 'bot' && st.phase === 'lobby' && st.lobby.inside.length) {
       dot = `<span class="dot ${st.lobby.inside.includes(uid) ? 'ok' : ''}" title="${st.lobby.inside.includes(uid) ? 'в лобби' : 'ещё не в лобби'}"></span>`;
     }
-    const right = pick ? heroImg(pick, 'pick') : '';
+    const mains = st.settings.mains && !blind() && (c.mains || []).length && !pick
+      ? `<span class="mains" title="Свои герои">${c.mains.map((h) => mainImg(h, c.worn, 'mn')).join('')}</span>` : '';
+    const right = pick ? heroImg(pick, 'pick') : mains;
     const drag = isHost() && st.teams && (st.phase === 'teams' || st.phase === 'lobby') && o.team ? ' draggable="true"' : '';
-    return `<button class="slot ${uid === meId() ? 'me-row' : ''} ${o.cap ? 'capn' : ''} ${o.pool && !isReady(uid) ? 'idle' : ''}" data-uid="${esc(uid)}"${drag}>
+    if (stayOf(uid)) tags.push(`<span class="tag win" title="Победители прошлой игры остаются">победитель · ${stayOf(uid)}/${st.settings.stay_max || 3}</span>`);
+    return `<button class="slot ${mains ? 'wm' : ''} ${uid === meId() ? 'me-row' : ''} ${o.cap ? 'capn' : ''} ${o.pool && !isReady(uid) ? 'idle' : ''}" data-uid="${esc(uid)}"${drag}>
       ${dot}${o.pos ? `<span class="pos">${o.pos}</span>` : ''}${ava(c)}
       <span class="who"><span class="nm"><b>${esc(c.name)}</b>${tags.join('')}</span><span class="sub">${rankLine(c)}</span></span>
       ${right}${o.extra || ''}${blind() ? '' : badgeImg(c.badge)}</button>`;
@@ -798,11 +817,14 @@ export function mountEvent(root, id, opt) {
           <span class="who"><b>${esc(p.name)}</b><span class="sub">${rankLine(p)}${cnt[c] ? ` · ${cnt[c]} ${plural(cnt[c], 'голос', 'голоса', 'голосов')}` : ''}</span></span>${off}${blind() ? '' : badgeImg(p.badge)}</button>`;
       } else if (st.voting) body = '<div class="capfree"><span>Решит голосование</span></div>';
       else if (opt.obs || mineCap) body = '<div class="capfree"><span>Капитана пока нет</span></div>';
+      else if (!selfCaps() && !host) body = '<div class="capfree"><span>Капитана назначит ведущий</span></div>';
+      else if (!selfCaps()) body = `<div class="capfree">${btn('assign_' + k, 'Назначить капитана', 'xl ' + (k === 'a' ? 'amber' : 'sapph'))}</div>`;
       else {
         body = `<div class="capfree">${btn('cap_' + k, 'Стать капитаном', 'xl ' + (k === 'a' ? 'amber' : 'sapph'))}
           ${host ? btn('assign_' + k, 'Назначить игрока', 'ghost sm') : ''}</div>`;
       }
-      return `<section class="capslot ${k} ${c ? 'full' : ''}"><h3>Капитан «${TEAM_GEN[k]}»</h3>${body}</section>`;
+      const win = st.stay && st.stay.team === k ? ' <span class="tag win">победители остаются</span>' : '';
+      return `<section class="capslot ${k} ${c ? 'full' : ''}"><h3>Капитан «${TEAM_GEN[k]}»${win}</h3>${body}</section>`;
     };
     return `<div class="capsrow">${one('a')}<span class="vs">VS</span>${one('b')}</div>`;
   }
@@ -897,7 +919,8 @@ export function mountEvent(root, id, opt) {
   function rosterStrip() {
     const side = (k) => `<div class="rside ${k}"><span class="tn">${TEAM[k]}</span>${st.teams[k].map((u, i) => {
       const c = card(u);
-      return `<button class="rchip ${u === meId() && !opt.obs ? 'mine' : ''}" data-uid="${esc(u)}">${ava(c)}<b>${esc(c.name)}</b>${i === 0 ? `<span class="tag cap ${k}">капитан</span>` : ''}</button>`;
+      const mn = st.settings.mains && (c.mains || []).length ? `<span class="mains">${c.mains.map((h) => mainImg(h, c.worn, 'mn')).join('')}</span>` : '';
+      return `<button class="rchip ${u === meId() && !opt.obs ? 'mine' : ''}" data-uid="${esc(u)}">${ava(c)}<b>${esc(c.name)}</b>${i === 0 ? `<span class="tag cap ${k}">капитан</span>` : ''}${mn}</button>`;
     }).join('')}</div>`;
     return `<div class="roster">${side('a')}${side('b')}</div>`;
   }
@@ -1350,6 +1373,10 @@ export function mountEvent(root, id, opt) {
       ${sw('priority', 'В игру идут первые по списку: кто раньше записался, тот раньше играет (капитаны делят их по командам)', s.priority !== false)}
       ${sw('ready_check', 'Проверка готовности после набора: кто не нажмёт «Я готов» за минуту, вылетает, его место занимает следующий из листа ожидания', s.ready_check !== false)}
       ${sw('need_steam', 'Записываться только с привязанным Steam (ранг из игры). Выключи — хватит входа через Twitch', s.need_steam !== false)}
+      ${sw('self_caps', 'Игроки сами жмут «Стать капитаном» (выключи — капитанов назначаешь ты или голосование)', s.self_caps !== false)}
+      ${sw('stay', 'Победители остаются: выигравшая команда играет следующую игру, проигравшие уходят в конец списка', !!s.stay)}
+      <label class="field"><span>Победители играют подряд не больше</span>${sel('stay_max', { 2: '2 игр', 3: '3 игр', 4: '4 игр', 5: '5 игр' }, s.stay_max || 3)}</label>
+      ${sw('mains', 'Свои герои игроков: каждый ставит трёх своих героев, их видно в списке, командах и на драфте', !!s.mains)}
       ${sw('auto_lobby', 'Создавать лобби в игре самому, когда драфт окончен', s.auto_lobby !== false)}
       ${sw('rotation', 'Очередь играет следующую игру первой (когда команды делит сайт)', s.rotation)}
       ${sw('dup', 'Одинаковые герои разрешены', s.dup)}
@@ -1365,7 +1392,7 @@ export function mountEvent(root, id, opt) {
       const f = new FormData($('#set-form', m.el));
       const g = (n) => f.get(n);
       const settings = { size: +g('size'), mode: g('mode'), region: g('region'), draft: g('draft'), teams: g('teams'), order: g('order'), bans: +g('bans'), pick_seconds: +g('pick_seconds'), reserve_seconds: +g('reserve_seconds'),
-        priority: f.has('priority'), ready_check: f.has('ready_check'), need_steam: f.has('need_steam'), auto_lobby: f.has('auto_lobby'), rotation: f.has('rotation'), dup: f.has('dup'), lanes: f.has('lanes'), cheats: f.has('cheats') };
+        priority: f.has('priority'), ready_check: f.has('ready_check'), need_steam: f.has('need_steam'), self_caps: f.has('self_caps'), stay: f.has('stay'), stay_max: +g('stay_max'), mains: f.has('mains'), auto_lobby: f.has('auto_lobby'), rotation: f.has('rotation'), dup: f.has('dup'), lanes: f.has('lanes'), cheats: f.has('cheats') };
       if (!await act('settings', { settings })) return;
       const title = String(g('title')).trim();
       if (title && title !== st.title) await act('title', { title });
@@ -1510,6 +1537,7 @@ export function mountEvent(root, id, opt) {
     ready_on: () => act('ready', { on: true }),
     ready_off: () => act('ready', { on: false }),
     ready_reset: async () => { if (await act('ready_reset')) toast('Отметки «готов» сняты: игроки подтверждают заново'); },
+    mains: () => mainsModal(),
     cap_a: () => claim('a'),
     cap_b: () => claim('b'),
     cap_drop: () => act('cap_drop'),
@@ -1569,7 +1597,7 @@ export function mountEvent(root, id, opt) {
     },
     settings: () => settingsModal(),
     guest: () => guestModal(),
-    copy_link: () => copy(BASE + '/#/' + st.host.login, 'Ссылка скопирована: кидай в чат'),
+    copy_link: () => copy(BRAND && BRAND.host === st.host.login ? BASE + '/' : BASE + '/#/' + st.host.login, 'Ссылка скопирована: кидай в чат'),
     connect: () => {
       if (!pv || !pv.code) { toast('Код лобби ещё не пришёл. Секунду', true); getPrivate(); return; }
       copy(pv.code, 'Код лобби скопирован');

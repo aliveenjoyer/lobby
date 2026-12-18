@@ -1,15 +1,17 @@
 // Лобби: маршруты, шапка, главная, профиль, страница ведущего.
-import { call, meta, loadMeta, session } from './api.js?v=20261218195723';
+import { call, meta, loadMeta, session } from './api.js?v=20261218202534';
 import {
   $, esc, ava, badgeImg, badgeName, heroImg, heroName, fmt, plural, toast, oops, modal, head, confirmHold, closeModal,
   ICON, dateRu,
-} from './ui.js?v=20261218195723';
-import { user, onUser, refreshMe, login, logout, linkSteam, setUser } from './auth.js?v=20261218195723';
-import { mountEvent } from './event.js?v=20261218195723';
-import { profileBlocks, profileClick } from './profile.js?v=20261218195723';
-import { gameRow, openGame } from './score.js?v=20261218195723';
-import { mountStats } from './stats.js?v=20261218195723';
-import { signupHtml, signupClick, openSignup, resumeSignup } from './signup.js?v=20261218195723';
+} from './ui.js?v=20261218202534';
+import { user, onUser, refreshMe, login, logout, linkSteam, setUser } from './auth.js?v=20261218202534';
+import { mountEvent } from './event.js?v=20261218202534';
+import { profileBlocks, profileClick } from './profile.js?v=20261218202534';
+import { gameRow, openGame } from './score.js?v=20261218202534';
+import { mountStats } from './stats.js?v=20261218202534';
+import { signupHtml, signupClick, openSignup, resumeSignup } from './signup.js?v=20261218202534';
+import { BRAND } from './brand.js?v=20261218202534';
+import { mainsModal, mainImg } from './mains.js?v=20261218202534';
 
 const view = $('#view');
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
@@ -38,23 +40,45 @@ const CHANNEL = `<div class="tch" role="group" aria-label="Канал aliveenjoy
   <a class="tch-tw" href="https://twitch.tv/aliveenjoyer" target="_blank" rel="noopener" title="Стрим aliveenjoyer на Twitch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 2.5 3 6.6v13.6h4.6v2.5h2.6l2.5-2.5h3.7l5.1-5.1V2.5H4.6Zm14.9 11.6-2.9 2.9H12l-2.5 2.5V17H5.7V4.2h13.8v9.9ZM16.6 7.3h-1.8v5.2h1.8V7.3Zm-4.8 0H10v5.2h1.8V7.3Z"/></svg><span>Twitch</span></a>
 </div>`;
 
+// на своём сайте ведущего в шапке его канал, а не канал владельца Лобби
+const channelHtml = () => (!BRAND ? CHANNEL : `<div class="tch" role="group" aria-label="Канал ${esc(BRAND.host)}">${(BRAND.channel || []).map((c) => `<a class="${esc(c.cls || 'tch-tw')}" href="${esc(c.href)}" target="_blank" rel="noopener">${c.cls === 'tch-tw' || !c.cls ? CHANNEL.match(/<a class="tch-tw"[^>]*>(<svg[\s\S]*?<\/svg>)/)[1] : ''}<span>${esc(c.label)}</span></a>`).join('')}</div>`);
+
 function top() {
   const me = user.me;
   const p = parts();
-  const nav = [`<a href="#/" class="${p.length ? '' : 'on'}">Все лобби</a>`,
+  const home = !p.length || (BRAND && p[0] === BRAND.host);
+  const nav = [`<a href="#/" class="${home ? 'on' : ''}">${BRAND ? 'Лобби' : 'Все лобби'}</a>`,
     `<a href="#/stats" class="${p[0] === 'stats' ? 'on' : ''}">Статистика</a>`];
-  if (me && me.can_host) nav.push(`<a href="#/${esc(me.login)}" class="${p[0] === me.login ? 'on' : ''}">Моё лобби</a>`);
+  if (me && me.can_host && !(BRAND && me.login === BRAND.host)) nav.push(`<a href="#/${esc(me.login)}" class="${p[0] === me.login ? 'on' : ''}">Моё лобби</a>`);
   if (me) nav.push(`<a href="#/me" class="${p[0] === 'me' ? 'on' : ''}">Мой профиль${me.apps ? `<i class="cnt" title="Заявки ведущих ждут ответа">${me.apps}</i>` : ''}</a>`);
-  $('#top').innerHTML = `<a class="brand" href="#/"><i></i><span>Лобби</span></a><nav>${nav.join('')}</nav><span class="sp"></span>
-    ${CHANNEL}
+  $('#top').innerHTML = `<a class="brand" href="#/"><i></i><span>${esc(BRAND ? BRAND.title : 'Лобби')}</span></a><nav>${nav.join('')}</nav><span class="sp"></span>
+    ${channelHtml()}
     ${me ? `<a class="me" href="#/me" title="Профиль">${ava(me, 's')}<span>${esc(me.name)}</span></a>`
     : `<button class="btn primary sm" id="top-login">${ICON.twitch}<span>Войти</span></button>`}`;
   const b = $('#top-login');
   if (b) b.addEventListener('click', login);
 }
 
+// Обложка своего сайта ведущего (#bh над страницей, есть только в его index.html): на его странице — большая, в открытом
+// лобби — узкая полоса, на остальных страницах её нет.
+function brandHero(mode, h) {
+  const el = document.getElementById('bh');
+  if (!el) return;
+  if (!mode || !BRAND || !BRAND.hero) { el.innerHTML = ''; el.className = 'wrap'; return; }
+  const live = h && h.host && h.host.live;
+  el.className = 'wrap bh-' + mode;
+  const html = `<section class="bhero ${mode}"><div class="bhero-t">
+      <h1>${esc(BRAND.hero.title)}</h1>
+      ${mode === 'full' ? `<p>${esc(BRAND.hero.text || '')}</p>` : ''}
+      <div class="bhero-row">${live ? '<span class="chip live">LIVE</span>' : ''}<a class="chip" href="https://twitch.tv/${esc(BRAND.host)}" target="_blank" rel="noopener">twitch.tv/${esc(BRAND.host)}</a>
+        ${h && h.schedule && mode === 'full' ? `<span class="chip">${esc(h.schedule)}</span>` : ''}</div>
+    </div></section>`;
+  if (el.innerHTML !== html) el.innerHTML = html;
+}
+
 async function route() {
   leave();
+  brandHero(null);
   closeModal();                 // окно прошлой страницы (таблица игры, карточка игрока) новой странице не нужно
   const my = ++seq;
   const p = parts();
@@ -63,7 +87,8 @@ async function route() {
   window.scrollTo(0, 0);
   const fresh = () => my === seq;
   try {
-    if (!p.length) await home(fresh);
+    if (!p.length && BRAND) await hostPage(BRAND.host, fresh, false);
+    else if (!p.length) await home(fresh);
     else if (p[0] === 'me') mePage();
     else if (p[0] === 'stats') unmount = mountStats(view, p[1] ? p[1].toLowerCase() : '');
     else if (p[0] === 'c' && p[1]) unmount = mountEvent(view, p[1].toLowerCase());
@@ -158,6 +183,7 @@ async function home(fresh) {
 // ---------------------------------------------------------------- заявка: «хочу вести свои лобби»
 // Строка со статусом заявки: на главной и в профиле. me.apply — { state: new | ok | no, at, note, again } или null.
 function applyLine(me) {
+  if (BRAND) return '';                       // на своём сайте ведущего заявок ведущих нет
   const a = me.apply;
   if (!a) return 'Стримишь и хочешь собирать свои кастомки? <button class="lnk" data-go="apply" data-p="apply">Подать заявку ведущего</button>';
   if (a.state === 'new') return `<span class="chip ok">Заявка ведущего отправлена</span> Её смотрит администратор сайта. Ответ появится здесь.`;
@@ -218,7 +244,11 @@ function mePage() {
       <div class="col">
         ${me.admin ? `<section class="card"><header><h2>Кто может создавать лобби</h2></header>
           <div class="body" style="display:grid;gap:10px" id="adm-hosts"><span class="dim">Загружаю…</span></div></section>` : ''}
-        ${me.can_host ? '' : `<section class="card"><header><h2>Свои лобби</h2></header><div class="body">
+        <section class="card"><header><h2>Мои герои</h2></header><div class="body" style="display:grid;gap:10px">
+          <div class="row">${(me.own_mains ? me.mains : []).map((h) => mainImg(h, me.worn, 'mn')).join('') || '<span class="dim">Пока не выбраны.</span>'}</div>
+          <p class="dim">Три героя, на которых ты играешь чаще всего. В лобби, где ведущий это включил, их видят капитаны. Там же — сундук скинов: открытий ${me.chests || 0}.</p>
+          <div class="row"><button class="btn" data-p="mains">${me.own_mains ? 'Герои и скины' : 'Выбрать героев и открыть сундук'}</button></div></div></section>
+        ${me.can_host || BRAND ? '' : `<section class="card"><header><h2>Свои лобби</h2></header><div class="body">
           <p class="ap-line in">${applyLine(me)}</p></div></section>`}
         <section class="card"><header><h2>Аккаунт</h2></header><div class="body" style="display:grid;gap:14px">
           <div class="ap-acc"><p class="dim">Если вход на сайт подтвердил кто-то чужой или ты заходил с чужого компьютера — выйди везде разом.</p>
@@ -261,6 +291,7 @@ function mePage() {
     const a = b.dataset.p;
     if (a === 'logout') { await logout(); location.hash = '#/'; }
     if (a === 'apply') applyModal();
+    if (a === 'mains') mainsModal(() => mePage());
     if (a === 'logout_all') {
       const m = modal(`${head('Выйти на всех устройствах?')}<div class="body"><p class="dim">Сайт забудет вход на всех компьютерах и телефонах, и на этом тоже. Потом можно войти заново через Twitch.</p></div>
         <footer><button class="btn" data-close>Отмена</button><button class="btn primary" id="la-go">Выйти везде</button></footer>`);
@@ -332,10 +363,11 @@ async function hostPage(login, fresh, obs) {
     lastKey = key;
     if (unmount) { unmount(); unmount = null; }
     shown = want;
+    if (BRAND && login === BRAND.host && !obs) brandHero(want ? 'slim' : 'full', h);
     if (want) { view.onclick = null; unmount = mountEvent(view, want, { obs }); return; }
     if (obs) { view.innerHTML = ''; return; }
     const hs = h.host;
-    view.innerHTML = `<div class="phead">${ava(hs, 'l')}<div class="t"><h1>${esc(hs.name)}</h1>
+    view.innerHTML = `<div class="phead ${BRAND && login === BRAND.host ? 'hide' : ''}">${ava(hs, 'l')}<div class="t"><h1>${esc(hs.name)}</h1>
         <div class="row" style="margin-top:6px">${hs.live ? '<span class="chip live">LIVE</span>' : ''}
           <a class="chip" href="https://twitch.tv/${esc(hs.login)}" target="_blank" rel="noopener">twitch.tv/${esc(hs.login)}</a></div>
         ${h.about ? `<p class="dim" style="margin-top:10px">${esc(h.about)}</p>` : ''}</div></div>
@@ -417,7 +449,17 @@ async function boot() {
     return;
   }
   await refreshMe();
-  onUser(() => { top(); const p = parts(); if (!p.length || p[0] === 'me') route(); });
+  // вошёл или вышел — главная и профиль строятся заново; просто обновились данные (сундук, свои герои) — не трогаем,
+  // иначе закрылось бы открытое окно «Мои герои»
+  let who = user.me ? user.me.id : null;
+  onUser((me) => {
+    top();
+    const id = me ? me.id : null;
+    if (id === who) return;
+    who = id;
+    const p = parts();
+    if (!p.length || p[0] === 'me') route();
+  });
   window.addEventListener('hashchange', route);
   if (meta.dev) devBar();
   try {
