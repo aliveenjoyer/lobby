@@ -1,7 +1,7 @@
 // Вход через Twitch (по коду, как в кликере) и привязка Steam.
-import { call, session, BASE, meta, DEV } from './api.js?v=20261218215657';
-import { modal, head, oops, esc, $, ICON, toast } from './ui.js?v=20261218215657';
-import { BRAND } from './brand.js?v=20261218215657';
+import { call, session, BASE, meta, DEV } from './api.js?v=20261218215906';
+import { modal, head, oops, esc, $, ICON, toast } from './ui.js?v=20261218215906';
+import { BRAND } from './brand.js?v=20261218215906';
 
 export const user = { me: null };
 const subs = new Set();
