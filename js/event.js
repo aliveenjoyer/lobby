@@ -1,15 +1,15 @@
 // Страница лобби. Правило одно: один шаг — одна главная кнопка.
 // Сверху «сцена»: что сейчас происходит и что нажать именно мне (игроку, капитану или ведущему).
 // Под ней комната: места капитанов, список игроков, команды, драфт героев.
-import { API, BASE, call, meta } from './api.js?v=20261218214316';
+import { API, BASE, call, meta } from './api.js?v=20261218215131';
 import {
   $, esc, ava, badgeImg, badgeName, heroImg, heroName, fmt, plural, clock, toast, oops, modal, head, closeModal,
   confirmHold, copy, rankPicker, pickedRank, ICON, morph,
-} from './ui.js?v=20261218214316';
-import { user, login, linkSteam, onUser, want } from './auth.js?v=20261218214316';
-import { BRAND } from './brand.js?v=20261218214316';
-import { mainsModal, mainImg } from './mains.js?v=20261218214316';
-import { scoreHtml, gameRow, openGame, feudHtml, ceremony, closeCeremony, favHtml } from './score.js?v=20261218214316';
+} from './ui.js?v=20261218215131';
+import { user, login, linkSteam, onUser, want } from './auth.js?v=20261218215131';
+import { BRAND } from './brand.js?v=20261218215131';
+import { mainsModal, mainImg, skinSrc } from './mains.js?v=20261218215131';
+import { scoreHtml, gameRow, openGame, feudHtml, ceremony, closeCeremony, favHtml } from './score.js?v=20261218215131';
 
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
 const TEAM_GEN = { a: 'Янтаря', b: 'Сапфира' };
@@ -69,6 +69,13 @@ export function mountEvent(root, id, opt) {
   // «Победители остаются»: сколько игр подряд игрок уже выиграл (для пометки в списке)
   const stayOf = (uid) => (st.stay && st.stay.uids.includes(uid) ? (st.streak || {})[uid] || 1 : 0);
   const selfCaps = () => st.settings.self_caps !== false;
+  // Картинка героя со скином (18.12): чей скин — того игрока (uid), без uid — свои скины смотрящего. Нет скина — карта героя.
+  const heroArt = (h, uid) => {
+    const worn = uid ? (card(uid).worn || {}) : ((user.me && user.me.worn) || {});
+    if (worn[h]) return skinSrc(worn[h]);
+    const x = meta.byId.get(h);
+    return x ? (x.card || x.icon || '') : '';
+  };
   function voteCount() {
     const cnt = {};
     for (const t of Object.values(st.votes)) cnt[t] = (cnt[t] || 0) + 1;
@@ -807,7 +814,7 @@ export function mountEvent(root, id, opt) {
     }
     const mains = st.settings.mains && !blind() && (c.mains || []).length && !pick
       ? `<span class="mains" title="Свои герои">${c.mains.map((h) => mainImg(h, c.worn, 'mn')).join('')}</span>` : '';
-    const right = pick ? heroImg(pick, 'pick') : mains;
+    const right = pick ? `<img class="hero pick" src="${esc(heroArt(pick, uid))}" alt="" title="${esc(heroName(pick))}" loading="lazy">` : mains;
     const drag = isHost() && st.teams && (st.phase === 'teams' || st.phase === 'lobby') && o.team ? ' draggable="true"' : '';
     if (stayOf(uid)) tags.push(`<span class="tag win" title="Победители прошлой игры остаются">победитель · ${stayOf(uid)}/${st.settings.stay_max || 3}</span>`);
     return `<button class="slot ${mains ? 'wm' : ''} ${uid === meId() ? 'me-row' : ''} ${o.cap ? 'capn' : ''} ${o.pool && !isReady(uid) ? 'idle' : ''}" data-uid="${esc(uid)}"${drag}>
@@ -1078,7 +1085,7 @@ export function mountEvent(root, id, opt) {
       for (let i = 0; i < count(k); i++) {
         const h = d.picks[k][i];
         const hero = h && meta.byId.get(h);
-        out += `<div class="dslot ${i === cur ? 'cur' : ''}">${hero && (hero.card || hero.icon) ? `<img src="${esc(hero.card || hero.icon)}" alt=""><b>${esc(hero.name)}</b>`
+        out += `<div class="dslot ${i === cur ? 'cur' : ''}">${hero && heroArt(h) ? `<img src="${esc(heroArt(h))}" alt=""><b>${esc(hero.name)}</b>`
           : `<span>${h ? esc(heroName(h)) : '?'}</span>`}</div>`;
       }
       return out;
@@ -1118,7 +1125,7 @@ export function mountEvent(root, id, opt) {
       const cls = [off ? 'off' : '', selHero === h.id ? 'sel' : '', can ? '' : 'idle'].join(' ');
       const mark = ban ? '<em class="x">бан</em>' : by ? `<em class="${by}">взят</em>` : capped ? '<em class="lim">2 бана</em>' : '';
       return `<button class="hcard ${cls}" data-hero="${h.id}" ${can && !off ? '' : 'tabindex="-1"'}${capped ? ' title="За сутки этого героя уже банили дважды — банить нельзя, брать можно"' : ''}>
-        ${h.card || h.icon ? `<img src="${esc(h.card || h.icon)}" alt="" loading="lazy">` : ''}<span>${esc(h.name)}</span>${mark}</button>`;
+        ${heroArt(h.id) ? `<img src="${esc(heroArt(h.id))}" alt="" loading="lazy">` : ''}<span>${esc(h.name)}</span>${mark}</button>`;
     }).join('');
     return `<section class="card draft2">${rev && !d.done ? '<div class="dnote">Обратный драфт: капитаны выбирают героев сопернику. В колонке команды — то, на чём ей играть.</div>' : ''}${d.done ? '' : `<div class="dstrip">${strip}</div>`}
       <div class="dhead"><b class="a">${tname('a')}</b><span>VS</span><b class="b">${tname('b')}</b></div>
@@ -1145,7 +1152,7 @@ export function mountEvent(root, id, opt) {
         const mine = !!owner && owner === uid;
         const can = open && myTeam === k && (!owner || mine);
         return `<button class="tcard ${mine ? 'mine' : ''} ${owner && !mine ? 'busy' : ''} ${can ? '' : 'idle'}" ${can ? `data-take="${h}"` : 'tabindex="-1"'}>
-          ${hero && (hero.card || hero.icon) ? `<img src="${esc(hero.card || hero.icon)}" alt="" loading="lazy">` : ''}
+          ${hero && heroArt(h, owner) ? `<img src="${esc(heroArt(h, owner))}" alt="" loading="lazy">` : ''}
           <span class="hn">${esc(heroName(h))}</span><span class="by">${owner ? nm(owner) : can ? 'Занять' : 'свободен'}</span></button>`;
       }).join('');
       const got = st.teams[k].filter((u) => d.take[u]).length;

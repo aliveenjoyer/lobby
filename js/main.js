@@ -1,17 +1,17 @@
 // Лобби: маршруты, шапка, главная, профиль, страница ведущего.
-import { call, meta, loadMeta, session } from './api.js?v=20261218214316';
+import { call, meta, loadMeta, session } from './api.js?v=20261218215131';
 import {
   $, esc, ava, badgeImg, badgeName, heroImg, heroName, fmt, plural, toast, oops, modal, head, confirmHold, closeModal,
   ICON, dateRu,
-} from './ui.js?v=20261218214316';
-import { user, onUser, refreshMe, login, logout, linkSteam, setUser } from './auth.js?v=20261218214316';
-import { mountEvent } from './event.js?v=20261218214316';
-import { profileBlocks, profileClick } from './profile.js?v=20261218214316';
-import { gameRow, openGame } from './score.js?v=20261218214316';
-import { mountStats } from './stats.js?v=20261218214316';
-import { signupHtml, signupClick, openSignup, resumeSignup } from './signup.js?v=20261218214316';
-import { BRAND } from './brand.js?v=20261218214316';
-import { mainsModal, mainImg } from './mains.js?v=20261218214316';
+} from './ui.js?v=20261218215131';
+import { user, onUser, refreshMe, login, logout, linkSteam, setUser } from './auth.js?v=20261218215131';
+import { mountEvent } from './event.js?v=20261218215131';
+import { profileBlocks, profileClick } from './profile.js?v=20261218215131';
+import { gameRow, openGame } from './score.js?v=20261218215131';
+import { mountStats } from './stats.js?v=20261218215131';
+import { signupHtml, signupClick, openSignup, resumeSignup } from './signup.js?v=20261218215131';
+import { BRAND } from './brand.js?v=20261218215131';
+import { mainsModal, mainImg, SKINS, skinSrc, skinViewer, RARITY } from './mains.js?v=20261218215131';
 
 const view = $('#view');
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
@@ -68,9 +68,19 @@ function chestCard() {
   const me = user.me;
   const n = me ? me.chests || 0 : 15;
   return `<section class="card chestcard"><button class="cc-art" data-hp="chest" aria-label="Открыть сундук">${CARD_SKINS.slice(0, 2).map((s) => `<img class="cc-sk" src="assets/skins/${s}.webp" alt="" loading="lazy">`).join('')}<img class="cc-chest" src="assets/chest/closed.webp" alt="" loading="lazy"></button>
-    <div class="cc-t"><h2>Сундук скинов</h2><p class="dim">${me && !me.own_mains ? `Сначала выбери трёх своих героев — и открывай. Тебе доступно открытий: <b class="num">${n}</b>.` : me ? (n ? `Тебе доступно открытий: <b class="num">${n}</b>. Скин можно надеть на своего героя — его увидят все в лобби.` : 'Открытия кончились: новый сундук — за каждую победу и каждые 10 смертей на кастомках.')
+    <div class="cc-t"><h2>Сундук скинов</h2><p class="dim">${me ? (n ? `Тебе доступно открытий: <b class="num">${n}</b>. Скин можно надеть на своего героя — его увидят все в лобби.` : 'Открытия кончились: новый сундук — за каждую победу и каждые 10 смертей на кастомках.')
       : '15 бесплатных открытий каждому, ещё по одному за каждую победу и каждые 10 смертей. 44 скина: серебро, золото и хаос.'}</p>
-      <button class="btn ${n ? 'primary' : ''}" data-hp="chest">${ICON.chest}<span>${me ? (!me.own_mains ? 'Выбрать героев' : n ? 'Открыть сундук' : 'Мои скины') : 'Войти и открыть'}</span></button></div></section>`;
+      <button class="btn ${n ? 'primary' : ''}" data-hp="chest">${ICON.chest}<span>${me ? (n ? 'Открыть сундук' : 'Мои скины') : 'Войти и открыть'}</span></button></div>${skinReel()}</section>`;
+}
+
+// Лента скинов, которые можно выбить (18.12: «анимированное превью скинов»): едет по кругу, рамка — цвет редкости,
+// наведение — пауза, нажатие — скин в полный размер. Порядок перемешан, чтобы редкие попадались на глаза.
+let reelOrder = null;
+function skinReel() {
+  if (!reelOrder) reelOrder = Object.keys(SKINS).sort(() => Math.random() - 0.5);
+  const card = (s) => `<button class="rl-s ${SKINS[s][2]}" data-reel="${s}" title="${esc(SKINS[s][1])} · ${esc(RARITY[SKINS[s][2]])}"><img src="${skinSrc(s)}" alt="" loading="lazy"></button>`;
+  const row = reelOrder.map(card).join('');
+  return `<div class="cc-reel" aria-label="Скины в сундуке"><div class="rl-track">${row}${row}</div></div>`;
 }
 
 // Обложка своего сайта ведущего (#bh над страницей, есть только в его index.html): на его странице — большая, в открытом
@@ -396,6 +406,8 @@ async function hostPage(login, fresh, obs) {
     if (h.signup) resumeSignup([h.signup], () => draw().catch(() => {}));
     view.onclick = async (e) => {
       if (h.signup && signupClick(e, [h.signup], () => draw().catch(() => {}))) return;
+      const rl = e.target.closest('[data-reel]');
+      if (rl) { skinViewer(rl.dataset.reel); return; }
       const gm = e.target.closest('[data-game]');
       if (gm) { const m = h.matches[+gm.dataset.game]; if (m) openGame(m); return; }
       const b = e.target.closest('[data-hp]');

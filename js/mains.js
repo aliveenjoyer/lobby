@@ -2,9 +2,9 @@
 // чаще всего играешь, чтобы капитану было легче…» и «предлагать крутануть сундук быстренько, прям в том же интерфейсе,
 // выбить скин и по желанию его поставить»). Герои — POST /me {mains}, сундук — POST /skins {do: open|wear}.
 // Скины и их картинки — из колеса хаоса aliveenjoyer (assets/skins/<id>.webp и <id>-big.webp), каталог — server/skins.py.
-import { call, meta } from './api.js?v=20261218214316';
-import { modal, head, esc, $, toast, oops, plural } from './ui.js?v=20261218214316';
-import { user, setUser } from './auth.js?v=20261218214316';
+import { call, meta } from './api.js?v=20261218215131';
+import { modal, head, esc, $, toast, oops, plural } from './ui.js?v=20261218215131';
+import { user, setUser } from './auth.js?v=20261218215131';
 
 export const RARITY = { silver: 'Серебро', gold: 'Золото', chaos: 'Хаос' };
 // каталог для страницы: id скина -> [id героя, название, редкость] (тот же, что server/skins.py)
@@ -130,7 +130,7 @@ export function mainsModal(done) {
     box.innerHTML = `<div class="ch-head"><div><h3>Сундук скинов</h3>
         <p class="dim">${n ? `Открытий: <b class="num">${n}</b> · ещё сундук — за каждую победу и каждые 10 смертей на кастомках` : 'Сундуков нет: новый — за каждую победу и каждые 10 смертей на кастомках'}${me2.deaths ? ` · до следующего за смерти: ${10 - (me2.deaths % 10)}` : ''}</p></div>
         <button class="btn ${last || need > 0 ? '' : 'primary'}" id="ch-open" ${n && !busy && need <= 0 ? '' : 'disabled'}>${busy ? 'Открываю…' : need > 0 ? `Выбери ещё ${need} ${plural(need, 'героя', 'героев', 'героев')}` : 'Открыть сундук'}</button></div>
-      ${need > 0 ? `<p class="ch-lock"><b>Сундук закрыт.</b> Выбери ниже трёх героев, на которых играешь чаще всего, — и открывай. Их увидят капитаны на наборе и драфте.</p>` : ''}
+      ${need > 0 ? `<p class="ch-lock"><b>Выбери своих 3 мейн-персонажа и открывай сундуки.</b> Нажми на героев ниже — их увидят капитаны на наборе и драфте.</p>` : ''}
       ${got ? `<div class="ch-got ${got[2]}"><img src="${skinSrc(last.skin, true)}" alt="" data-view="${last.skin}" title="Посмотреть в полный размер">
         <div class="ch-info"><span class="ch-r">${RARITY[got[2]]}${last.dupe ? ' · повторка' : ''}</span><b>${esc(got[1])}</b>
           <span class="dim">${esc(heroName(got[0]))}</span>
