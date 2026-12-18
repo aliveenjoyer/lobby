@@ -1,17 +1,17 @@
 // Лобби: маршруты, шапка, главная, профиль, страница ведущего.
-import { call, meta, loadMeta, session } from './api.js?v=20261218204529';
+import { call, meta, loadMeta, session } from './api.js?v=20261218205304';
 import {
   $, esc, ava, badgeImg, badgeName, heroImg, heroName, fmt, plural, toast, oops, modal, head, confirmHold, closeModal,
   ICON, dateRu,
-} from './ui.js?v=20261218204529';
-import { user, onUser, refreshMe, login, logout, linkSteam, setUser } from './auth.js?v=20261218204529';
-import { mountEvent } from './event.js?v=20261218204529';
-import { profileBlocks, profileClick } from './profile.js?v=20261218204529';
-import { gameRow, openGame } from './score.js?v=20261218204529';
-import { mountStats } from './stats.js?v=20261218204529';
-import { signupHtml, signupClick, openSignup, resumeSignup } from './signup.js?v=20261218204529';
-import { BRAND } from './brand.js?v=20261218204529';
-import { mainsModal, mainImg } from './mains.js?v=20261218204529';
+} from './ui.js?v=20261218205304';
+import { user, onUser, refreshMe, login, logout, linkSteam, setUser } from './auth.js?v=20261218205304';
+import { mountEvent } from './event.js?v=20261218205304';
+import { profileBlocks, profileClick } from './profile.js?v=20261218205304';
+import { gameRow, openGame } from './score.js?v=20261218205304';
+import { mountStats } from './stats.js?v=20261218205304';
+import { signupHtml, signupClick, openSignup, resumeSignup } from './signup.js?v=20261218205304';
+import { BRAND } from './brand.js?v=20261218205304';
+import { mainsModal, mainImg } from './mains.js?v=20261218205304';
 
 const view = $('#view');
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
@@ -68,9 +68,9 @@ function chestCard() {
   const me = user.me;
   const n = me ? me.chests || 0 : 15;
   return `<section class="card chestcard"><button class="cc-art" data-hp="chest" aria-label="Открыть сундук">${CARD_SKINS.slice(0, 2).map((s) => `<img class="cc-sk" src="assets/skins/${s}.webp" alt="" loading="lazy">`).join('')}<img class="cc-chest" src="assets/chest/closed.webp" alt="" loading="lazy"></button>
-    <div class="cc-t"><h2>Сундук скинов</h2><p class="dim">${me ? (n ? `Тебе доступно открытий: <b class="num">${n}</b>. Скин можно надеть на своего героя — его увидят все в лобби.` : 'Открытия кончились: новый сундук — за каждую победу и каждые 10 смертей на кастомках.')
+    <div class="cc-t"><h2>Сундук скинов</h2><p class="dim">${me && !me.own_mains ? `Сначала выбери трёх своих героев — и открывай. Тебе доступно открытий: <b class="num">${n}</b>.` : me ? (n ? `Тебе доступно открытий: <b class="num">${n}</b>. Скин можно надеть на своего героя — его увидят все в лобби.` : 'Открытия кончились: новый сундук — за каждую победу и каждые 10 смертей на кастомках.')
       : '15 бесплатных открытий каждому, ещё по одному за каждую победу и каждые 10 смертей. 44 скина: серебро, золото и хаос.'}</p>
-      <button class="btn ${n ? 'primary' : ''}" data-hp="chest">${ICON.chest}<span>${me ? (n ? 'Открыть сундук' : 'Мои скины') : 'Войти и открыть'}</span></button></div></section>`;
+      <button class="btn ${n ? 'primary' : ''}" data-hp="chest">${ICON.chest}<span>${me ? (!me.own_mains ? 'Выбрать героев' : n ? 'Открыть сундук' : 'Мои скины') : 'Войти и открыть'}</span></button></div></section>`;
 }
 
 // Обложка своего сайта ведущего (#bh над страницей, есть только в его index.html): на его странице — большая, в открытом

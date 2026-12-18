@@ -1783,3 +1783,5 @@ a.cs-who:hover b { text-decoration: underline; text-underline-offset: 3px; }
   .fx-card img { height: 52vh; }
 }
 @media (prefers-reduced-motion: reduce) { .fx-rays, .chfx:not(.open) .fx-chest { animation: none; } }
+.ch-lock { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(212, 134, 11, .1); color: var(--amber-hi); font-size: 13.5px; }
+.ch-lock b { color: #fff; }
