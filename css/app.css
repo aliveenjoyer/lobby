@@ -2011,3 +2011,5 @@ a.cs-who:hover b { text-decoration: underline; text-underline-offset: 3px; }
   .chestcard .cc-reel { order: 0; flex: 1 1 auto; align-self: stretch; }
   .hp-stack .chestcard .cc-t, .chestcard .cc-t { flex: 0 0 300px; }
 }
+@media (min-width: 761px) { .hp-stack .chestcard .cc-t, .chestcard .cc-t { flex: 0 0 auto; } }
+.chestcard .cc-t { justify-content: center; }

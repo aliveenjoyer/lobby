@@ -6,11 +6,11 @@
 // Правило блока — одна кнопка и за руку (его же слова: «супер удобно, в одну кнопку… за ручку прям вело… лишних
 // подтверждений не было»): человек жмёт «Записаться» один раз. Если нужен вход через Twitch или Steam, кнопка ведёт
 // туда, а запись потом завершается сама (auth.js: want) — второй раз «Записаться» жать не надо. Шаги видны полоской.
-import { call } from './api.js?v=20261218215536';
+import { call } from './api.js?v=20261218215657';
 import {
   esc, ava, badgeImg, badgeName, fmt, toast, oops, confirmHold, ICON, startText, countdown, askStart, plural,
-} from './ui.js?v=20261218215536';
-import { user, login, linkSteam, want } from './auth.js?v=20261218215536';
+} from './ui.js?v=20261218215657';
+import { user, login, linkSteam, want } from './auth.js?v=20261218215657';
 
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
 // маленькая кнопка со значком из игры — тихие действия под главными (отписаться, время, закрыть)
