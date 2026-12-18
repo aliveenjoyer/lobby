@@ -6,11 +6,11 @@
 // Правило блока — одна кнопка и за руку (его же слова: «супер удобно, в одну кнопку… за ручку прям вело… лишних
 // подтверждений не было»): человек жмёт «Записаться» один раз. Если нужен вход через Twitch или Steam, кнопка ведёт
 // туда, а запись потом завершается сама (auth.js: want) — второй раз «Записаться» жать не надо. Шаги видны полоской.
-import { call } from './api.js?v=20261218212845';
+import { call } from './api.js?v=20261218213350';
 import {
   esc, ava, badgeImg, badgeName, fmt, toast, oops, confirmHold, ICON, startText, countdown, askStart, plural,
-} from './ui.js?v=20261218212845';
-import { user, login, linkSteam, want } from './auth.js?v=20261218212845';
+} from './ui.js?v=20261218213350';
+import { user, login, linkSteam, want } from './auth.js?v=20261218213350';
 
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
 const btn = (act, label, cls) => `<button class="btn ${cls || ''}" data-su="${act}">${label}</button>`;
@@ -112,7 +112,7 @@ export function signupHtml(su, o) {
         <div class="afi-meta">${meta}</div>
         ${g.title !== 'Запись на кастомки' || idx >= 0 ? `<p class="afi-st"><b>${esc(g.title)}.</b> ${g.text}</p>` : ''}
       </div>
-      <div class="afi-r">${count}<div class="afi-btns">${buttons}</div>
+      <div class="afi-r">${count}${buttons ? `<div class="afi-btns">${buttons}</div>` : ''}
         ${n ? `<button class="lnk afi-who" data-su="who">${open ? 'скрыть список' : `кто записался · ${n}`}</button>` : ''}</div></div></section>
     <div class="su-more ${open ? '' : 'hide'}"><section class="card plist"><header><h2>Записались</h2><span class="dim num">${n}${n ? ' · по порядку записи' : ''}</span></header>
       ${rows ? `<div class="pgrid">${rows}</div>` : '<div class="empty">Пока никто не записался</div>'}</section>${pre}</div></div>`;
@@ -121,7 +121,7 @@ export function signupHtml(su, o) {
 // какие записи раскрыты списком (живёт, пока открыта вкладка: блок перерисовывается каждые 15 с)
 const OPEN = new Set();
 // арт афиши: у ведущего свой, остальным общий (GPT Image по артам героев Deadlock)
-const AFISHA = { '': 'assets/afisha/lobby.jpg' };      // у Саши своя (Ямато на катке) снята 18.12: катана вышла «пылесосом» — брак
+const AFISHA = { '': 'assets/afisha/lobby.jpg', sashawaify: 'assets/afisha/sashawaify.jpg' };      // у Саши — Ямато и Рем (его выбор 18.12)
 // «Завтра» / «Сегодня» / «20 декабря», время по Москве и время зрителя, если оно другое
 function whenParts(ts) {
   const MSK = 'Europe/Moscow';

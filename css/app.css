@@ -1940,3 +1940,27 @@ a.cs-who:hover b { text-decoration: underline; text-underline-offset: 3px; }
   .afi-btns .btn.xl { flex: 1 1 100%; }
   .afi-who { justify-self: center; }
 }
+/* под афишей — одна колонка во всю ширину (его просьба 18.12: «друг под другом… прошедшие игры, если их 0, не показывать») */
+.hp-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.hp-stack > .card, .hp-stack > .chestcard { margin: 0; }
+.hp-stack .chestcard { padding: 18px 22px; }
+/* кнопки поверх арта афиши — на тёмном стекле, чтобы читались */
+.afi-btns { padding: 6px; border-radius: 18px; background: rgba(10, 8, 10, .62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.afi-btns .btn.xl:not(.primary) { background: rgba(255, 255, 255, .1); border-color: transparent; color: #fff; }
+.afi-btns .btn.ghost { height: 44px; padding: 0 12px; color: #d8d8d8; background: none; font-size: 14px; }
+.afi-btns .btn.ghost:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.afi-btns:empty { display: none; }
+.afi-who:focus:not(:focus-visible) { outline: none; }
+.afi-who { padding: 2px 0; }
+/* афиша: правая колонка не распирает заголовок; тихие кнопки ведущего — второй строкой */
+.afi-l { flex: 1 1 auto; }
+.afi-r { max-width: 430px; }
+.afi-btns .btn.ghost { flex: 0 0 auto; }
+.afi-btns .btn.xl + .btn.ghost { margin-left: auto; }
+@media (max-width: 760px) {
+  /* телефон: арт сверху целиком, текст и кнопки под ним — ничего не ложится на лица */
+  .afi { display: block; min-height: 0; padding-top: calc(56vw - 28px); background-size: 100% auto; background-position: center top; }
+  .afi::before { background: linear-gradient(180deg, rgba(8, 8, 8, 0) 0, rgba(8, 8, 8, 0) calc(56vw - 140px), rgba(8, 8, 8, .92) calc(56vw - 20px), #0b0a0b calc(56vw + 10px)); }
+  .afi-in { padding: 0 16px 20px; }
+  .afi-big { margin-top: 10px; font-size: 44px; }
+}

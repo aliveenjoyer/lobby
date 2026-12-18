@@ -1,17 +1,17 @@
 // Лобби: маршруты, шапка, главная, профиль, страница ведущего.
-import { call, meta, loadMeta, session } from './api.js?v=20261218212845';
+import { call, meta, loadMeta, session } from './api.js?v=20261218213350';
 import {
   $, esc, ava, badgeImg, badgeName, heroImg, heroName, fmt, plural, toast, oops, modal, head, confirmHold, closeModal,
   ICON, dateRu,
-} from './ui.js?v=20261218212845';
-import { user, onUser, refreshMe, login, logout, linkSteam, setUser } from './auth.js?v=20261218212845';
-import { mountEvent } from './event.js?v=20261218212845';
-import { profileBlocks, profileClick } from './profile.js?v=20261218212845';
-import { gameRow, openGame } from './score.js?v=20261218212845';
-import { mountStats } from './stats.js?v=20261218212845';
-import { signupHtml, signupClick, openSignup, resumeSignup } from './signup.js?v=20261218212845';
-import { BRAND } from './brand.js?v=20261218212845';
-import { mainsModal, mainImg } from './mains.js?v=20261218212845';
+} from './ui.js?v=20261218213350';
+import { user, onUser, refreshMe, login, logout, linkSteam, setUser } from './auth.js?v=20261218213350';
+import { mountEvent } from './event.js?v=20261218213350';
+import { profileBlocks, profileClick } from './profile.js?v=20261218213350';
+import { gameRow, openGame } from './score.js?v=20261218213350';
+import { mountStats } from './stats.js?v=20261218213350';
+import { signupHtml, signupClick, openSignup, resumeSignup } from './signup.js?v=20261218213350';
+import { BRAND } from './brand.js?v=20261218213350';
+import { mainsModal, mainImg } from './mains.js?v=20261218213350';
 
 const view = $('#view');
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
@@ -386,14 +386,13 @@ async function hostPage(login, fresh, obs) {
           <a class="chip" href="https://twitch.tv/${esc(hs.login)}" target="_blank" rel="noopener">twitch.tv/${esc(hs.login)}</a></div>
         ${h.about ? `<p class="dim" style="margin-top:10px">${esc(h.about)}</p>` : ''}</div></div>
       ${h.signup ? `${signupHtml(h.signup, { here: h.signup.host.login === login })}${h.mine ? '<div class="row" style="margin:-6px 0 16px"><button class="btn ghost" data-hp="edit">Изменить страницу</button></div>' : ''}` : ''}
-      <div class="grid2"><div class="col">
-        ${h.signup ? '' : `<section class="stage"><div class="stbody"><div><h2 class="sttitle">Лобби сейчас не открыто</h2>
+      ${h.signup
+    // запись открыта: под афишей всё в одну колонку на всю ширину — сундук, потом игры (нет игр — блока нет), ссылки, правила
+    ? `<div class="hp-stack">${chestCard()}${(h.matches.length ? `<section class="card"><header><h2>Прошедшие игры</h2><span class="dim num">${h.matches.length}</span></header><div class="glist">${h.matches.map(gameRow).join('')}</div></section>` : '')}${h.links.length ? `<section class="card"><header><h2>Ссылки</h2></header><div class="body"><div class="links">${h.links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener nofollow">${esc(l.title)}</a>`).join('')}</div></div></section>` : ''}${h.rules ? `<section class="card"><header><h2>Правила</h2></header><div class="body"><div class="rules">${esc(h.rules)}</div></div></section>` : ''}</div>`
+    : `<div class="grid2"><div class="col"><section class="stage"><div class="stbody"><div><h2 class="sttitle">Лобби сейчас не открыто</h2>
           <p class="sttext">${h.helps ? `Ты помогаешь вести эти кастомки: лобби откроется на странице ${esc(hs.name)}, у тебя в нём все кнопки ведущего.` : ''}${h.mine ? 'Играете сейчас — создай лобби и кинь ссылку на эту страницу в чат. Играете позже — открой запись: зрители запишутся заранее, а лобби создашь перед игрой.' : h.schedule ? esc(h.schedule) : 'Когда ведущий создаст лобби, оно появится на этой странице.'}</p></div>
-          ${h.mine || h.helps ? `<div class="stbtns"><button class="btn primary xl" data-hp="create">Создать лобби</button><button class="btn xl" data-hp="signup">Открыть запись на кастомки</button>${h.mine ? '<button class="btn ghost" data-hp="edit">Изменить страницу</button>' : ''}</div>` : ''}</div></section>`}
-        ${h.links.length ? `<section class="card"><header><h2>Ссылки</h2></header><div class="body"><div class="links">${h.links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener nofollow">${esc(l.title)}</a>`).join('')}</div></div></section>` : ''}
-        ${h.rules ? `<section class="card"><header><h2>Правила</h2></header><div class="body"><div class="rules">${esc(h.rules)}</div></div></section>` : ''}
-      ${h.signup && !h.links.length && !h.rules ? chestCard() : ''}</div><div class="col">${h.signup && !h.links.length && !h.rules ? '' : chestCard()}<section class="card"><header><h2>Прошедшие игры</h2><span class="dim num">${h.matches.length}</span></header>
-        ${h.matches.length ? `<div class="glist">${h.matches.map(gameRow).join('')}</div>` : '<div class="empty">Игр пока не было</div>'}</section></div></div>`;
+          ${h.mine || h.helps ? `<div class="stbtns"><button class="btn primary xl" data-hp="create">Создать лобби</button><button class="btn xl" data-hp="signup">Открыть запись на кастомки</button>${h.mine ? '<button class="btn ghost" data-hp="edit">Изменить страницу</button>' : ''}</div>` : ''}</div></section>
+        ${h.links.length ? `<section class="card"><header><h2>Ссылки</h2></header><div class="body"><div class="links">${h.links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener nofollow">${esc(l.title)}</a>`).join('')}</div></div></section>` : ''}${h.rules ? `<section class="card"><header><h2>Правила</h2></header><div class="body"><div class="rules">${esc(h.rules)}</div></div></section>` : ''}</div><div class="col">${chestCard()}${(h.matches.length ? `<section class="card"><header><h2>Прошедшие игры</h2><span class="dim num">${h.matches.length}</span></header><div class="glist">${h.matches.map(gameRow).join('')}</div></section>` : '')}</div></div>`}`;
     if (h.signup) resumeSignup([h.signup], () => draw().catch(() => {}));
     view.onclick = async (e) => {
       if (h.signup && signupClick(e, [h.signup], () => draw().catch(() => {}))) return;
