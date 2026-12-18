@@ -1785,3 +1785,118 @@ a.cs-who:hover b { text-decoration: underline; text-underline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .fx-rays, .chfx:not(.open) .fx-chest { animation: none; } }
 .ch-lock { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(212, 134, 11, .1); color: var(--amber-hi); font-size: 13.5px; }
 .ch-lock b { color: #fff; }
+
+/* =====================================================================================================================
+   Вариант B «игровой интерфейс» (18.12, его выбор из двух макетов: «справа прикольно… как Deadlock, нормально»).
+   Значки — из интерфейса самой игры (assets/ui, deadlock-api /v1/assets/icons), красятся currentColor через маску.
+   ===================================================================================================================== */
+.uic { display: inline-block; flex: none; width: 18px; height: 18px; background: currentColor; vertical-align: -3px;
+  -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
+.btn .uic { width: 16px; height: 16px; }
+
+/* сцена */
+.stage.bst { border: 0; border-radius: 20px; background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .025));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 24px 60px rgba(0, 0, 0, .32); }
+.stage.bst::after { display: none; }
+.stage.bst.a { background: radial-gradient(520px 220px at 0 0, rgba(212, 134, 11, .2), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .025)); }
+.stage.bst.b { background: radial-gradient(520px 220px at 0 0, rgba(77, 117, 195, .26), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .025)); }
+.stage.bst.now { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .85), 0 24px 60px rgba(0, 0, 0, .32); }
+.sttop { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px 0; }
+.role { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 7px; font-size: 11.5px; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; color: var(--dim); background: rgba(255, 255, 255, .06); }
+.role .uic { width: 13px; height: 13px; vertical-align: 0; }
+.role.own { color: var(--amber-hi); background: rgba(212, 134, 11, .15); }
+.role.a { color: var(--amber-hi); background: rgba(212, 134, 11, .15); }
+.role.b { color: var(--sapph-hi); background: rgba(77, 117, 195, .2); }
+.role.ok { color: #9fe3b1; background: rgba(92, 201, 122, .12); }
+.sticons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.sti { display: inline-flex; align-items: center; gap: 7px; height: 34px; min-width: 34px; padding: 0 10px; border: 0; border-radius: 10px; cursor: pointer;
+  background: rgba(255, 255, 255, .06); color: #d8d8d8; font: inherit; font-size: 13px; font-weight: 500; }
+.sti:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+.sti.red { color: #ff8a82; }
+.sti .uic { width: 17px; height: 17px; }
+.stprog { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 16px 22px 0; }
+.stprog > div { display: grid; gap: 7px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--mute); white-space: nowrap; overflow: hidden; }
+.stprog i { height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .1); }
+.stprog .done { color: var(--dim); }
+.stprog .done i { background: rgba(255, 255, 255, .35); }
+.stprog .on { color: #fff; }
+.stprog .on i { background: linear-gradient(90deg, var(--amber), var(--sapph)); }
+.stage.bst .stbody { padding: 18px 22px 20px; gap: 14px; }
+.stage.bst .sttitle { font-size: 32px; font-weight: 800; letter-spacing: -.03em; }
+.stage.bst .sttext { margin-top: 8px; font-size: 15.5px; }
+.stage.bst .btn.xl { height: 52px; border-radius: 14px; }
+.stage.bst .btn.primary.xl { font-weight: 700; }
+.stage.bst .btn.xl:not(.primary) { background: rgba(255, 255, 255, .08); border-color: transparent; }
+.stbtns .btn .uic { width: 14px; height: 14px; margin-right: 2px; }
+
+/* ссылка прямо на сцене */
+.linkf { display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 6px 0 16px; border-radius: 14px; background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); max-width: 560px; }
+.linkf code { flex: 1; min-width: 0; font: 500 14px var(--mono); color: #cfcfcf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.linkf .btn { height: 42px; border-radius: 10px; padding: 0 16px; font-weight: 700; }
+.linkt { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--dim); }
+.linkt .uic { width: 14px; height: 14px; }
+.linkt .lnk { border: 0; padding: 0; background: none; color: var(--text); font: inherit; cursor: pointer; border-bottom: 1px solid rgba(255, 255, 255, .25); }
+
+/* строка «Ты»: на широком экране — внизу сцены, на телефоне — панель под пальцем */
+.lmain > .merow { margin: -6px 0 16px; padding: 10px 14px; border: 0; border-radius: 16px; background: rgba(255, 255, 255, .045); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); }
+.merow .btn.ok, .merow .btn.sm.ok { background: var(--ok); border-color: var(--ok); color: #06140a; font-weight: 700; }
+
+/* капитаны — две половины друг против друга */
+.vscard { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 16px; border-radius: 20px; overflow: hidden; }
+.vside { display: grid; align-content: space-between; gap: 16px; min-height: 150px; padding: 18px 20px; min-width: 0; }
+.vside.a { background: linear-gradient(160deg, rgba(212, 134, 11, .28), rgba(212, 134, 11, .06)); }
+.vside.b { background: linear-gradient(200deg, rgba(77, 117, 195, .34), rgba(77, 117, 195, .07)); text-align: right; justify-items: end; }
+.vtn small { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .55); }
+.vside.b .vtn small { justify-content: flex-end; }
+.vtn small .uic { width: 14px; height: 14px; vertical-align: 0; }
+.vside.a .vtn small .uic { color: #f0b54a; }
+.vside.b .vtn small .uic { color: #8fa9ff; }
+.vtn b { display: block; margin-top: 4px; font-size: 22px; font-weight: 800; font-style: italic; letter-spacing: -.01em; }
+.vside.a .vtn b { color: var(--amber-hi); }
+.vside.b .vtn b { color: var(--sapph-hi); }
+.vbody { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.vside.b .vbody { flex-direction: row-reverse; }
+.vside.b .capwho { flex-direction: row-reverse; text-align: right; }
+.vsp { display: inline-flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: #fff; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+.vside.b .vsp { flex-direction: row-reverse; }
+.vsp i { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; transition: transform .15s; }
+.vsp:hover i { transform: scale(1.08); }
+.vsp .uic { width: 16px; height: 16px; vertical-align: 0; }
+.vside.a .vsp i { background: rgba(212, 134, 11, .35); color: #fbdca0; }
+.vside.b .vsp i { background: rgba(77, 117, 195, .45); color: #e0e8ff; }
+.vsq { color: rgba(255, 255, 255, .55); font-size: 14px; }
+.vsmark { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  background: #0e0b0d; box-shadow: 0 0 0 4px rgba(14, 11, 13, .55); pointer-events: none; }
+.vsmark b { font-weight: 800; font-style: italic; font-size: 15px; background: linear-gradient(90deg, var(--amber-hi) 50%, var(--sapph-hi) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.vside .tag.win { margin-left: 6px; }
+
+/* игроки */
+.people > header h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.people > header h2 .uic { width: 19px; height: 19px; color: var(--dim); vertical-align: 0; }
+.pcount { font: 700 15px var(--mono); color: var(--mute); }
+.pcount b { color: #fff; }
+.pcount em { margin-left: 8px; font: 500 12.5px var(--font); font-style: normal; color: var(--dim); }
+.seats0 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; padding: 18px 18px 0; max-width: 520px; margin: 0 auto; }
+.seats0 i { aspect-ratio: 1; border-radius: 50%; border: 1.5px dashed rgba(255, 255, 255, .14); }
+.seats0 + .empty { padding-top: 14px; }
+
+@media (max-width: 760px) {
+  .sttop { padding: 14px 14px 0; flex-wrap: wrap; }
+  .sti span { display: none; }
+  .sti { padding: 0; width: 34px; justify-content: center; }
+  .stprog { padding: 14px 14px 0; }
+  .stage.bst .stbody { padding: 16px 14px 18px; }
+  .stage.bst .sttitle { font-size: 28px; }
+  .vside { padding: 16px 14px; min-height: 140px; }
+  .vtn b { font-size: 19px; }
+  .vside .capwho b { font-size: 14px; }
+  .vside .capwho .sub, .vside .capwho .badge { display: none; }
+  /* «Ты» — панель внизу экрана: главное действие игрока всегда под большим пальцем */
+  body.lobbypage { padding-bottom: 96px; }
+  body.lobbypage .lmain > .merow { position: fixed; z-index: 30; left: 10px; right: 10px; bottom: 12px; margin: 0; padding: 8px 10px; border-radius: 18px;
+    background: rgba(20, 16, 19, .94); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .08); flex-wrap: nowrap; overflow-x: auto; }
+  body.lobbypage .merow .lbl, body.lobbypage .merow .rk { display: none; }
+  body.lobbypage .merow .btn.ok { height: 42px; padding: 0 18px; border-radius: 12px; }
+}

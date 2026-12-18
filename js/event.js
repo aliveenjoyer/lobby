@@ -1,21 +1,23 @@
 // Страница лобби. Правило одно: один шаг — одна главная кнопка.
 // Сверху «сцена»: что сейчас происходит и что нажать именно мне (игроку, капитану или ведущему).
 // Под ней комната: места капитанов, список игроков, команды, драфт героев.
-import { API, BASE, call, meta } from './api.js?v=20261218205304';
+import { API, BASE, call, meta } from './api.js?v=20261218210410';
 import {
   $, esc, ava, badgeImg, badgeName, heroImg, heroName, fmt, plural, clock, toast, oops, modal, head, closeModal,
   confirmHold, copy, rankPicker, pickedRank, ICON, morph,
-} from './ui.js?v=20261218205304';
-import { user, login, linkSteam, onUser, want } from './auth.js?v=20261218205304';
-import { BRAND } from './brand.js?v=20261218205304';
-import { mainsModal, mainImg } from './mains.js?v=20261218205304';
-import { scoreHtml, gameRow, openGame, feudHtml, ceremony, closeCeremony, favHtml } from './score.js?v=20261218205304';
+} from './ui.js?v=20261218210410';
+import { user, login, linkSteam, onUser, want } from './auth.js?v=20261218210410';
+import { BRAND } from './brand.js?v=20261218210410';
+import { mainsModal, mainImg } from './mains.js?v=20261218210410';
+import { scoreHtml, gameRow, openGame, feudHtml, ceremony, closeCeremony, favHtml } from './score.js?v=20261218210410';
 
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
 const TEAM_GEN = { a: 'Янтаря', b: 'Сапфира' };
 const NO_CAPS = { a: null, b: null };
 const ROLE = { owner: 'Организатор', host: 'Ведущий', caster: 'Кастер' };       // администрация лобби
 
+// значок из интерфейса самой Deadlock (assets/ui, с deadlock-api /v1/assets/icons), цвет — currentColor
+const UI = (name, cls) => `<i class="uic ${cls || ''}" style="--i:url(../assets/ui/${name}.svg)" aria-hidden="true"></i>`;
 const btn = (act, label, cls, extra) => `<button class="btn ${cls || ''}" data-act="${act}"${extra || ''}>${label}</button>`;
 const P = (act, label, extra) => btn(act, label, 'primary xl', extra);      // главная кнопка шага
 const S = (act, label, extra) => btn(act, label, 'xl', extra);              // вторая по важности
@@ -203,7 +205,7 @@ export function mountEvent(root, id, opt) {
 
   function stepsHtml() {
     const { list, idx } = stepList();
-    return `<ol class="steps">${list.map((x, i) => `<li class="${i === idx ? 'on' : i < idx ? 'done' : ''}"><i>${i < idx ? '✓' : i + 1}</i><span>${x[1]}</span></li>`).join('')}</ol>`;
+    return `<div class="stprog">${list.map((x, i) => `<div class="${i === idx ? 'on' : i < idx ? 'done' : ''}"><i></i><span>${x[1] === 'Драфт героев' ? 'Драфт' : x[1]}</span></div>`).join('')}</div>`;
   }
 
   // ------------------------------------------------------------ сцена: что сейчас и что нажать
@@ -253,7 +255,7 @@ export function mountEvent(root, id, opt) {
       if (blocked) { g.text = blocked.text; g.btns = blocked.btns; return; }
       const free = !caps() && st.seats.length < cap() && !st.queue.length && ['gather', 'teams', 'lobby'].includes(ph);
       g.text = text;
-      g.btns = [P('join', caps() ? 'Записаться' : free ? 'Занять место' : 'Встать в очередь')];
+      g.btns = [P('join', caps() ? `${UI('icon_play')}<span>Играть</span>` : free ? 'Занять место' : 'В очередь')];
       g.uses = ['join'];
     };
 
@@ -345,7 +347,7 @@ export function mountEvent(root, id, opt) {
         if (actor && actor === uid) {
           g.now = true;
           g.title = step.t === 'ban' ? 'Твой ход: забань героя' : d.reverse ? 'Твой ход: выбери героя сопернику' : 'Твой ход: возьми героя команде';
-          g.text = `${step.t === 'pick' && d.reverse ? `Обратный драфт: героя, которого ты выберешь, получит команда «${TEAM[step.team === 'a' ? 'b' : 'a']}». ` : ''}Нажми на героя в сетке ниже, потом на кнопку «${step.t === 'ban' ? 'Забанить' : d.reverse ? 'Отдать сопернику' : 'Взять'}». ${over ? 'Идёт дополнительное время твоей команды' : 'Выйдет время хода — пойдёт дополнительное время команды'}: кончится и оно — ${step.t === 'ban' ? 'бан пропадёт' : 'герой возьмётся случайный'}.`;
+          g.text = `${step.t === 'pick' && d.reverse ? `Обратный драфт: герой уйдёт команде «${TEAM[step.team === 'a' ? 'b' : 'a']}». ` : ''}Выбери героя в сетке и жми «${step.t === 'ban' ? 'Забанить' : d.reverse ? 'Отдать сопернику' : 'Взять'}». ${over ? 'Идёт запас времени команды' : 'Время выйдет — пойдёт запас команды'}, потом ${step.t === 'ban' ? 'бан пропадёт' : 'герой случайный'}.`;
         } else {
           g.title = 'Драфт героев';
           g.text = `${step.t === 'ban' ? 'Банит' : d.reverse ? 'Выбирает героя сопернику' : 'Берёт героя'} команда «${TEAM[step.team]}»${actor ? `, капитан ${nm(actor)}` : ''}.${over ? ' Идёт её дополнительное время.' : ''}${host ? ' Можешь сходить за капитана: выбери героя в сетке.' : ' Кто на ком играет, команды решат после драфта.'}`;
@@ -376,7 +378,7 @@ export function mountEvent(root, id, opt) {
           const share = !sharing ? '' : d.random ? 'Героев раздал жребий. '
             : `Игроки разбирают героев: заняли ${got} из ${st.seats.length}.${k && !mine ? ' Займи героя и ты — нажми на него ниже.' : ''} `;
           const manual = [making ? P('lobby_bot', '<span class="spin"></span><span>Создаю лобби…</span>', ' disabled') : P('lobby_bot', 'Создать лобби в игре'),
-            S('lobby_manual', 'Ввести код вручную')];
+            S('lobby_manual', 'Ввести код')];
           g.title = d ? (d.random ? 'Герои розданы' : 'Драфт окончен') : 'Команды собраны';
           if (st.lobby_wait) {                                // сайт уже создаёт лобби сам
             g.title = 'Создаю лобби в игре…';
@@ -394,7 +396,7 @@ export function mountEvent(root, id, opt) {
           }
         }
         g.below = checkNote();
-        g.quiet = caps() ? [d && d.random && !st.lobby_wait ? Q('reroll', 'Раздать героев заново') : '', !d && !st.lobby ? Q('check', 'Проверить готовность') : '', Q('unteam', 'Вернуться к записи')]
+        g.quiet = caps() ? [d && d.random && !st.lobby_wait ? Q('reroll', 'Раздать героев заново') : '', !d && !st.lobby ? Q('check', 'Проверить готовность') : '', Q('unteam', 'Назад к записи')]
           : [st.dirty ? '' : Q('balance', 'Поделить заново'), Q('unteam', 'Вернуться к набору'),
             chk ? btn('check_off', `Отменить проверку готовности · <span class="timer mono" data-until="${chk.until}"></span>`, 'ghost') : Q('check', 'Проверить готовность')];
         return g;
@@ -433,7 +435,7 @@ export function mountEvent(root, id, opt) {
         const need = st.settings.size - st.teams[turn].length;
         const win = st.pick.window || [];
         g.title = 'Твой ход: возьми игрока';
-        g.text = `Нажми «Взять» у игрока в колонке «Свободные игроки». Тебе осталось взять ${need}.${win.length < free ? ' Выбираешь из тех, чья очередь играть: они записались раньше.' : ''}${blind() ? ' Набор слепой: ранги откроются, когда команды будут набраны.' : ''}${g.timer ? ' Не успеешь — сайт возьмёт сильнейшего.' : ''}`;
+        g.text = `Жми «Взять» у игрока. Осталось взять ${need}.${win.length < free ? ' Берёшь из тех, чья очередь играть.' : ''}${blind() ? ' Набор слепой: ранги скрыты.' : ''}${g.timer ? ' Не успеешь — сайт возьмёт сильнейшего.' : ''}`;
       } else if (host && !free) {
         g.timer = null;
         g.title = 'Свободных игроков нет';
@@ -453,7 +455,7 @@ export function mountEvent(root, id, opt) {
           g.uses = ['ready_on'];
         } else if (!w) offerJoin(g.text + ' Запишись — попадёшь в список свободных.');
       }
-      if (host) g.quiet = [free && g.title !== 'Свободных игроков нет' ? Q('pick_done', 'Закончить набор') : '', Q('unteam', 'Вернуться к записи')];
+      if (host) g.quiet = [free && g.title !== 'Свободных игроков нет' ? Q('pick_done', 'Закончить набор') : '', Q('unteam', 'Назад к записи')];
       return g;
     }
 
@@ -484,7 +486,7 @@ export function mountEvent(root, id, opt) {
       if (!mineOk) {
         g.now = true;
         g.title = 'Подтверди, что ты здесь';
-        g.text = `Ты в команде «${TEAM[k] || '…'}». Нажми «Я готов», пока идёт таймер. Не нажмёшь — вылетишь из команды, твоё место займёт следующий из листа ожидания.`;
+        g.text = 'Не нажмёшь до конца таймера — место займёт следующий из листа ожидания.';
         g.btns = [P('check_ok', 'Я готов')];
         g.uses = ['check_ok'];
       } else {
@@ -555,7 +557,7 @@ export function mountEvent(root, id, opt) {
       if (host) {
         g.title = 'Идёт голосование за капитанов';
         g.text = `Проголосовали ${voted} из ${voters.length}. Двое с большинством голосов станут капитанами.${w === 'queue' && !mine ? ' Проголосуй и ты: кнопка «Голос» у игрока в списке.' : ''}`;
-        g.btns = [P('vote_close', 'Завершить голосование')];
+        g.btns = [P('vote_close', 'Завершить')];
       } else if (w === 'queue') {
         g.title = 'Голосование за капитанов';
         g.now = !mine;
@@ -570,25 +572,25 @@ export function mountEvent(root, id, opt) {
       if (ca && cb) {
         g.title = 'Капитаны на месте';
         g.text = `${nReady < cap() ? `Готовы ${nReady} из ${cap()} — команды получатся неполными. ` : ''}Начинай набор: капитаны по очереди берут игроков в команды.`;
-        g.btns = [P('pick_start', 'Начать набор команд')];
+        g.btns = [P('pick_start', 'Начать набор')];
         g.quiet = [Q('vote_open', 'Переголосовать')];
       } else if (nPool < 2) {
-        g.title = 'Лобби создано. Позови игроков';
-        g.text = 'Кинь ссылку в чат: зрители записываются сами. Хочешь сначала попробовать один — добавь тестовых игроков, они голосуют и ходят сами.';
-        g.btns = [P('copy_link', 'Скопировать ссылку для чата'), S('bots', 'Добавить тестовых игроков')];
+        g.title = 'Зови игроков';
+        g.text = 'Ссылку — в чат, зрители запишутся сами.';
+        g.below = linkField(true);
         g.uses = ['copy_link', 'bots'];
       } else if (nReady < 2) {
-        g.title = 'Ждём, пока игроки отметят «готов»';
+        g.title = 'Ждём «готов»';
         g.text = `Записались ${nPool}, готовы ${nReady}. Капитанов выбирают из готовых.`;
-        g.btns = [S('copy_link', 'Скопировать ссылку для чата')];
+        g.below = linkField(false);
         g.uses = ['copy_link'];
       } else {
         g.title = ca || cb ? 'Нужен второй капитан' : 'Нужны два капитана';
-        g.text = st.stay && (ca || cb) ? `Победители прошлой игры («${TEAM[st.stay.team]}») остаются командой. Назначь капитана соперникам — кнопка «Назначить капитана» — или запусти голосование.`
-          : !selfCaps() ? (ca || cb ? 'Назначь второго капитана кнопкой «Назначить капитана» ниже или запусти голосование.' : 'Назначь двух капитанов кнопками «Назначить капитана» ниже — или запусти голосование: игроки за 30 секунд выберут двоих.')
-          : ca || cb ? 'Кто-то из игроков нажимает «Стать капитаном». Или запусти голосование — тогда обоих выберут игроки.'
-          : 'Запусти голосование: игроки за 30 секунд выберут двоих. Или двое сами нажимают «Стать капитаном» ниже.';
-        g.btns = [P('vote_open', 'Капитаны по голосованию')];
+        g.text = st.stay && (ca || cb) ? `Победители («${TEAM[st.stay.team]}») остаются. Назначь капитана соперникам или запусти голосование.`
+          : !selfCaps() ? (ca || cb ? 'Назначь второго капитана ниже — или пусть выберут игроки.' : 'Назначь капитанов ниже — или пусть игроки выберут их за 30 секунд.')
+          : ca || cb ? 'Кто-то жмёт «Стать капитаном» — или пусть выберут игроки.'
+          : 'Игроки выберут двоих за 30 секунд — или двое сами жмут «Стать капитаном».';
+        g.btns = [P('vote_open', 'Голосование')];
       }
       return g;
     }
@@ -618,7 +620,7 @@ export function mountEvent(root, id, opt) {
       g.uses = ['ready_on'];
       return g;
     }
-    g.title = 'Ты в списке игроков';
+    g.title = 'Ты в списке';
     g.text = rnd ? 'Сегодня без капитанов: команды раздаст жребий. Ждём, когда ведущий нажмёт «Раздать команды».'
       : ca && cb ? 'Капитаны выбраны. Ждём, когда ведущий начнёт набор команд.'
         : !selfCaps() ? 'Ждём, когда ведущий назначит капитанов и откроет набор команд.'
@@ -640,9 +642,9 @@ export function mountEvent(root, id, opt) {
     const ready = chk && uid && chk.ready.includes(uid);
     if (host) {
       if (n < 2) {
-        g.title = 'Лобби создано. Позови игроков';
-        g.text = 'Кинь ссылку в чат: зрители занимают места сами. Делить команды можно, когда в составе хотя бы двое.';
-        g.btns = [P('copy_link', 'Скопировать ссылку для чата'), S('bots', 'Добавить тестовых игроков')];
+        g.title = 'Зови игроков';
+        g.text = 'Ссылку — в чат, зрители займут места сами.';
+        g.below = linkField(true);
         g.uses = ['copy_link', 'bots'];
       } else {
         g.title = `В составе ${n} из ${cap()}`;
@@ -711,7 +713,7 @@ export function mountEvent(root, id, opt) {
       state = `в очереди, ${st.queue.indexOf(uid) + 1}-й`;
       b.push(['leave', 'Выйти из очереди']);
     } else if (!gate() && !['live', 'done'].includes(ph)) {
-      b.push(['join', caps() ? 'Записаться' : 'Записаться на игру', 'ok']);
+      b.push(['join', 'Играть', 'ok']);
     }
     if (st.settings.mains && w) b.push(['mains', me.own_mains ? 'Мои герои и скины' : 'Свои герои и сундук']);
     if (!me.steam && st.settings.need_steam === false && w) b.push(['steam', 'Привязать Steam']);
@@ -723,19 +725,40 @@ export function mountEvent(root, id, opt) {
   }
 
   // Тихая полоса ведущего: всё, что не относится к текущему шагу.
+  // Значки ведущего в шапке сцены (вариант B, 18.12): то, что не относится к текущему шагу. Подписи — на широком экране.
   function toolsHtml(used) {
     if (!isHost() || st.phase === 'closed') return '';
     const ph = st.phase;
     const hasBots = Object.values(st.cards).some((c) => c.bot);
     const b = [];
-    if (!['live', 'done'].includes(ph)) b.push(['settings', 'Настройки'], ['modes', 'Режим вечера'], ['guest', 'Добавить гостя']);
-    if (ph === 'gather') b.push(hasBots ? ['bots_clear', 'Убрать тестовых'] : ['bots', 'Тестовые игроки']);
-    if (ph === 'gather' && caps() && !st.voting && st.ready.length > 1) b.push(['ready_reset', 'Переспросить готовность']);
+    if (!['live', 'done'].includes(ph)) b.push(['settings', 'Настройки', 'icon_party_settings'], ['modes', 'Режимы', 'icon_extra_competitive'], ['guest', 'Гость', 'add_friend']);
+    if (ph === 'gather') b.push(hasBots ? ['bots_clear', 'Убрать тестовых', 'icon_x'] : ['bots', 'Тестовые', 'icon_flask']);
+    if (ph === 'gather' && caps() && !st.voting && st.ready.length > 1) b.push(['ready_reset', 'Переспросить', 'icon_refresh']);
     // кнопки «Слой для OBS» здесь больше нет (владелец 16.11: «он не нужен вообще»); сама страница жива: /#/obs/<логин ведущего>
-    b.push(['copy_link', 'Ссылка для чата']);
-    // «Закрыть лобби» прижата к правому краю отдельно: при любой ширине она на одном и том же месте
-    return `<div class="tools"><div class="tl"><span class="lbl">Управление лобби</span>${b.filter((x) => !used.includes(x[0])).map(([a, t]) => btn(a, t, 'ghost sm')).join('')}</div>
-      ${isOwner() ? btn('close', 'Закрыть лобби', 'ghost sm danger') : ''}</div>`;
+    b.push(['copy_link', 'Ссылка', 'icon_copy']);
+    if (isOwner()) b.push(['close', 'Закрыть', 'icon_leave', 'red']);
+    return `<div class="sticons">${b.filter((x) => !used.includes(x[0])).map(([a, tl, ic, cl]) => `<button class="sti ${cl || ''}" data-act="${a}" title="${tl}" aria-label="${tl}">${UI(ic)}<span>${tl}</span></button>`).join('')}</div>`;
+  }
+
+  // Ссылка на лобби прямо на сцене и кнопка «Копировать» рядом (вариант B): видно, что именно уйдёт в чат
+  const chatLink = () => (BRAND && BRAND.host === st.host.login ? BASE + '/' : BASE + '/' + st.host.login);
+  function linkField(test) {
+    return `<div class="linkf"><code>${esc(chatLink().replace(/^https?:\/\//, ''))}</code><button class="btn primary" data-act="copy_link">${UI('icon_copy')}<span>Копировать</span></button></div>
+      ${test ? `<p class="linkt">${UI('icon_flask')}Проверить одному: <button class="lnk" data-act="bots">тестовые игроки</button></p>` : ''}`;
+  }
+
+  // Кто я на этой странице — плашка в шапке сцены
+  function roleBadge() {
+    const uid = meId();
+    if (!uid || opt.obs) return '<span class="role">Зритель</span>';
+    if (isOwner()) return '<span class="role own">Ты организатор</span>';
+    if (isHost()) return '<span class="role own">Ты ведущий</span>';
+    const k = teamOf(uid);
+    if (k && st.teams[k][0] === uid) return `<span class="role ${k}">${UI('icon_crown')}Капитан «${TEAM_GEN[k]}»</span>`;
+    if (k) return `<span class="role ${k}">Ты в команде «${TEAM[k]}»</span>`;
+    if (capOf(uid)) return `<span class="role ${capOf(uid)}">${UI('icon_crown')}Капитан «${TEAM_GEN[capOf(uid)]}»</span>`;
+    if (whereOf(st, uid)) return '<span class="role ok">Ты в списке</span>';
+    return roleOf(uid) === 'caster' ? '<span class="role">Ты кастер</span>' : '<span class="role">Зритель</span>';
   }
 
   let shown = null;         // что сейчас на сцене: нужно заголовку вкладки
@@ -746,12 +769,12 @@ export function mountEvent(root, id, opt) {
     if (!shown || shown.title !== g.title) { stageAt = Date.now(); stageSeq += 1; }
     shown = g;
     const btns = g.btns.join('') + g.quiet.join('');
-    const num = st.phase === 'closed' || g.timer ? '' : `<span class="stnum" aria-hidden="true">${stepNo()}</span>`;
-    return `<section class="stage ${g.tone} ${g.now ? 'now' : ''} ${stageSeq % 2 ? 'swa' : 'swb'}">${num}${stepsHtml()}
+    return `<section class="stage bst ${g.tone} ${g.now ? 'now' : ''} ${stageSeq % 2 ? 'swa' : 'swb'}">
+      <div class="sttop">${roleBadge()}${toolsHtml(g.uses)}</div>${st.phase === 'closed' ? '' : stepsHtml()}
       <div class="stbody"><div class="sthead"><div><h2 class="sttitle">${esc(g.title)}</h2>${g.text ? `<p class="sttext">${g.text}</p>` : ''}</div>
         ${g.timer ? `<span class="stclock mono" data-until="${g.timer}"></span>` : ''}</div>
         ${g.below}${btns ? `<div class="stbtns">${btns}</div>` : ''}</div>
-      ${meRow(g.uses)}${toolsHtml(g.uses)}</section>`;
+      </section>${meRow(g.uses)}`;
   }
 
   // ------------------------------------------------------------ комната: игроки, капитаны, команды
@@ -806,6 +829,7 @@ export function mountEvent(root, id, opt) {
     const host = isHost();
     const mineCap = capOf(uid);
     const cnt = voteCount();
+    const plus = (act, label, k) => `<button class="vsp ${k}" data-act="${act}"><i>${UI('icon_add')}</i><span>${label}</span></button>`;
     const one = (k) => {
       const c = st.caps[k];
       let body;
@@ -814,19 +838,16 @@ export function mountEvent(root, id, opt) {
         const off = opt.obs ? '' : c === uid ? '<span class="mini" role="button" data-act="cap_drop">Отказаться</span>'
           : host ? `<span class="mini" role="button" data-act="cap_free_${k}">Снять</span>` : '';
         body = `<button class="capwho" data-uid="${esc(c)}">${ava(p, 'm')}
-          <span class="who"><b>${esc(p.name)}</b><span class="sub">${rankLine(p)}${cnt[c] ? ` · ${cnt[c]} ${plural(cnt[c], 'голос', 'голоса', 'голосов')}` : ''}</span></span>${off}${blind() ? '' : badgeImg(p.badge)}</button>`;
-      } else if (st.voting) body = '<div class="capfree"><span>Решит голосование</span></div>';
-      else if (opt.obs || mineCap) body = '<div class="capfree"><span>Капитана пока нет</span></div>';
-      else if (!selfCaps() && !host) body = '<div class="capfree"><span>Капитана назначит ведущий</span></div>';
-      else if (!selfCaps()) body = `<div class="capfree">${btn('assign_' + k, 'Назначить капитана', 'xl ' + (k === 'a' ? 'amber' : 'sapph'))}</div>`;
-      else {
-        body = `<div class="capfree">${btn('cap_' + k, 'Стать капитаном', 'xl ' + (k === 'a' ? 'amber' : 'sapph'))}
-          ${host ? btn('assign_' + k, 'Назначить игрока', 'ghost sm') : ''}</div>`;
-      }
-      const win = st.stay && st.stay.team === k ? ' <span class="tag win">победители остаются</span>' : '';
-      return `<section class="capslot ${k} ${c ? 'full' : ''}"><h3>Капитан «${TEAM_GEN[k]}»${win}</h3>${body}</section>`;
+          <span class="who"><b>${esc(p.name)}</b><span class="sub">${rankLine(p)}${cnt[c] ? ` · ${cnt[c]} ${plural(cnt[c], 'голос', 'голоса', 'голосов')}` : ''}</span></span>${blind() ? '' : badgeImg(p.badge)}</button>${off}`;
+      } else if (st.voting) body = '<span class="vsq">Решит голосование</span>';
+      else if (opt.obs || mineCap) body = '<span class="vsq">Капитана пока нет</span>';
+      else if (!selfCaps() && !host) body = '<span class="vsq">Назначит ведущий</span>';
+      else if (!selfCaps()) body = plus('assign_' + k, 'Назначить', k);
+      else body = `${plus('cap_' + k, 'Стать капитаном', k)}${host ? `<span class="mini" role="button" data-act="assign_${k}">Назначить</span>` : ''}`;
+      const win = st.stay && st.stay.team === k ? '<span class="tag win">победители</span>' : '';
+      return `<section class="vside ${k} ${c ? 'full' : ''}"><div class="vtn"><small>${UI('icon_crown')}Капитан${win}</small><b>${TEAM[k]}</b></div><div class="vbody">${body}</div></section>`;
     };
-    return `<div class="capsrow">${one('a')}<span class="vs">VS</span>${one('b')}</div>`;
+    return `<div class="vscard">${one('a')}${one('b')}<span class="vsmark"><b>VS</b></span></div>`;
   }
 
   // Общий список записавшихся. Во время голосования у готовых игроков появляется кнопка «Голос».
@@ -850,8 +871,8 @@ export function mountEvent(root, id, opt) {
       return (u === spare[0] ? `<div class="su-cut"><b>Запас · ${spare.length}</b><span>играют следующими — или в этой игре, если кто-то выше не придёт</span></div>` : '')
         + slot(u, { pool: true, pos: i + 1, cap: capOf(u), extra });
     }).join('');
-    return `<section class="card plist people ${voting ? 'voting' : ''}"><header><h2>Игроки</h2><span class="dim num">записались ${st.queue.length} · готовы ${nReady} · нужно ${cap()}</span></header>
-      ${rows ? `<div class="pgrid">${rows}</div>` : '<div class="empty">Пока никто не записался</div>'}</section>`;
+    return `<section class="card plist people ${voting ? 'voting' : ''}"><header><h2>${UI('icon_team')}Игроки</h2><span class="pcount" title="записались / нужно на игру · готовы ${nReady}"><b>${st.queue.length}</b>/${cap()}${nReady !== st.queue.length ? `<em>готовы ${nReady}</em>` : ''}</span></header>
+      ${rows ? `<div class="pgrid">${rows}</div>` : `<div class="seats0">${'<i></i>'.repeat(cap())}</div><div class="empty">Места займут те, кто запишется по ссылке</div>`}</section>`;
   }
 
   // Предварительные команды по силе (просьба владельца 21.11): первые по списку — в первую игру, внутри игры сайт делит
@@ -1597,7 +1618,7 @@ export function mountEvent(root, id, opt) {
     },
     settings: () => settingsModal(),
     guest: () => guestModal(),
-    copy_link: () => copy(BRAND && BRAND.host === st.host.login ? BASE + '/' : BASE + '/#/' + st.host.login, 'Ссылка скопирована: кидай в чат'),
+    copy_link: () => copy(chatLink(), 'Ссылка скопирована: кидай в чат'),
     connect: () => {
       if (!pv || !pv.code) { toast('Код лобби ещё не пришёл. Секунду', true); getPrivate(); return; }
       copy(pv.code, 'Код лобби скопирован');
