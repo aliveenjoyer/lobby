@@ -1718,14 +1718,68 @@ a.cs-who:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .chestbtn:hover { filter: brightness(1.12); }
 @keyframes chestglow { 0%, 100% { box-shadow: 0 0 0 0 rgba(212, 134, 11, 0); } 50% { box-shadow: 0 0 0 4px rgba(212, 134, 11, .16); } }
 .chestcard { display: flex; gap: 18px; align-items: center; padding: 16px 18px; margin-bottom: 16px; }
-.cc-art { position: relative; flex: none; width: 118px; height: 112px; }
-.cc-art img { position: absolute; bottom: 0; width: 62px; aspect-ratio: 320 / 420; border-radius: 9px; object-fit: cover; box-shadow: 0 8px 20px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .12); }
-.cc-art img:nth-child(1) { left: 0; transform: rotate(-9deg); }
-.cc-art img:nth-child(2) { left: 28px; z-index: 2; bottom: 8px; box-shadow: 0 10px 24px rgba(0, 0, 0, .6), 0 0 0 1px var(--amber); }
-.cc-art img:nth-child(3) { left: 56px; transform: rotate(9deg); }
+.cc-art { position: relative; flex: none; width: 128px; height: 116px; padding: 0; border: 0; background: none; cursor: pointer; }
+.cc-art .cc-sk { position: absolute; top: 0; width: 50px; aspect-ratio: 320 / 420; border-radius: 8px; object-fit: cover; box-shadow: 0 6px 16px rgba(0, 0, 0, .5); }
+.cc-art .cc-sk:nth-child(1) { left: 14px; transform: rotate(-12deg); }
+.cc-art .cc-sk:nth-child(2) { right: 14px; transform: rotate(12deg); }
+.cc-art .cc-chest { position: absolute; left: 50%; bottom: -10px; width: 112px; transform: translateX(-50%); transition: transform .25s;
+  -webkit-mask: radial-gradient(circle, #000 52%, transparent 71%); mask: radial-gradient(circle, #000 52%, transparent 71%); }
+.cc-art:hover .cc-chest { transform: translateX(-50%) rotate(-4deg) scale(1.05); }
 .cc-t { display: grid; gap: 8px; justify-items: start; min-width: 0; }
 .cc-t p { font-size: 14px; }
 .cc-t .btn svg { width: 16px; height: 16px; }
 @media (max-width: 1000px) { .chestbtn .cb-t { display: none; } }
 @media (prefers-reduced-motion: reduce) { .chestbtn.has { animation: none; } }
 .col > .chestcard { margin-bottom: 0; }
+
+/* ---------- открытие сундука сценой и скин в полный размер (18.12) */
+.chfx, .skview { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; overflow: hidden; cursor: pointer;
+  background: radial-gradient(ellipse at 50% 55%, rgba(30, 22, 26, .96), rgba(5, 4, 5, .98) 70%); opacity: 0; transition: opacity .25s; }
+.chfx.in, .skview { opacity: 1; }
+.chfx.out, .skview.out { opacity: 0; }
+.chfx { --rc: 255, 214, 160; }
+.chfx.silver { --rc: 205, 220, 240; }
+.chfx.gold { --rc: 255, 190, 80; }
+.chfx.chaos { --rc: 214, 130, 255; }
+.fx-rays { position: absolute; width: 140vmax; height: 140vmax; opacity: 0; transition: opacity .5s;
+  background: repeating-conic-gradient(from 0deg, rgba(var(--rc), .16) 0 6deg, transparent 6deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 0, transparent 55%); mask: radial-gradient(circle, #000 0, transparent 55%); animation: fxspin 18s linear infinite; }
+.chfx.open .fx-rays { opacity: 1; }
+@keyframes fxspin { to { transform: rotate(360deg); } }
+.fx-chest { position: relative; width: min(56vmin, 420px); aspect-ratio: 1; transition: transform .6s cubic-bezier(.2, .8, .2, 1), opacity .5s; }
+.fx-chest img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+  -webkit-mask: radial-gradient(circle, #000 52%, transparent 71%); mask: radial-gradient(circle, #000 52%, transparent 71%); }
+.fx-chest .c-open { opacity: 0; }
+.chfx:not(.open) .fx-chest { animation: fxshake .5s ease-in-out infinite; filter: drop-shadow(0 0 30px rgba(255, 170, 210, .25)); }
+@keyframes fxshake { 0%, 100% { transform: rotate(0) scale(1); } 20% { transform: rotate(-3deg) scale(1.02); } 40% { transform: rotate(3deg); } 60% { transform: rotate(-2deg) scale(1.03); } 80% { transform: rotate(2deg); } }
+.chfx.open .fx-chest .c-closed { opacity: 0; }
+.chfx.open .fx-chest .c-open { opacity: 1; }
+.chfx.open .fx-chest { filter: drop-shadow(0 0 60px rgba(var(--rc), .55)); }
+.chfx.shown .fx-chest { transform: translateY(32vh) scale(.6); opacity: .35; }
+.chfx.open::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: rgba(var(--rc), .9); animation: fxflash .7s ease-out forwards; }
+@keyframes fxflash { from { opacity: .85; } to { opacity: 0; } }
+.fx-card { position: absolute; display: grid; justify-items: center; gap: 14px; opacity: 0; transform: translateY(18vh) scale(.6); pointer-events: none;
+  transition: transform .8s cubic-bezier(.2, .9, .25, 1.15), opacity .4s; }
+.chfx.shown .fx-card { opacity: 1; transform: translateY(-3vh) scale(1); }
+.fx-card img { height: min(62vh, 560px); aspect-ratio: 640 / 840; border-radius: 18px; object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(var(--rc), .7), 0 0 60px rgba(var(--rc), .45), 0 30px 80px rgba(0, 0, 0, .7); }
+.fx-cap, .skview figcaption { display: grid; justify-items: center; gap: 2px; text-align: center; }
+.fx-cap b, .skview figcaption b { font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
+.chfx .ch-r, .skview .ch-r { color: rgb(var(--rc)); }
+.fx-hint { position: absolute; bottom: 28px; color: var(--dim); font-size: 14px; }
+.skview { --rc: 205, 220, 240; }
+.skview.gold { --rc: 255, 190, 80; }
+.skview.chaos { --rc: 214, 130, 255; }
+.sk-glow { position: absolute; width: 80vmin; height: 80vmin; border-radius: 50%; background: radial-gradient(circle, rgba(var(--rc), .22), transparent 65%); }
+.skview figure { position: relative; margin: 0; display: grid; justify-items: center; gap: 14px; animation: skin .35s cubic-bezier(.2, .9, .25, 1.1); }
+.skview figure img { height: min(80vh, 840px); max-width: 92vw; aspect-ratio: 640 / 840; object-fit: cover; border-radius: 20px;
+  box-shadow: 0 0 0 1px rgba(var(--rc), .6), 0 0 70px rgba(var(--rc), .3), 0 30px 90px rgba(0, 0, 0, .75); }
+.skview figcaption .btn { margin-top: 8px; cursor: pointer; }
+@keyframes skin { from { transform: scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
+.sk-x { position: absolute; top: 16px; right: 18px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .1); color: #fff; font-size: 22px; cursor: pointer; }
+.ch-got img[data-view] { cursor: zoom-in; }
+@media (max-width: 560px) {
+  .skview figure img { height: auto; width: 86vw; }
+  .fx-card img { height: 52vh; }
+}
+@media (prefers-reduced-motion: reduce) { .fx-rays, .chfx:not(.open) .fx-chest { animation: none; } }

@@ -2,9 +2,9 @@
 // чаще всего играешь, чтобы капитану было легче…» и «предлагать крутануть сундук быстренько, прям в том же интерфейсе,
 // выбить скин и по желанию его поставить»). Герои — POST /me {mains}, сундук — POST /skins {do: open|wear}.
 // Скины и их картинки — из колеса хаоса aliveenjoyer (assets/skins/<id>.webp и <id>-big.webp), каталог — server/skins.py.
-import { call, meta } from './api.js?v=20261218203827';
-import { modal, head, esc, $, toast, oops } from './ui.js?v=20261218203827';
-import { user, setUser } from './auth.js?v=20261218203827';
+import { call, meta } from './api.js?v=20261218204529';
+import { modal, head, esc, $, toast, oops } from './ui.js?v=20261218204529';
+import { user, setUser } from './auth.js?v=20261218204529';
 
 export const RARITY = { silver: 'Серебро', gold: 'Золото', chaos: 'Хаос' };
 // каталог для страницы: id скина -> [id героя, название, редкость] (тот же, что server/skins.py)
@@ -35,6 +35,54 @@ export function mainImg(h, worn, cls) {
   if (sid) return `<img class="hero ${cls || ''} skinned" src="${skinSrc(sid)}" alt="" title="${esc(heroName(h))} · ${esc(SKINS[sid] ? SKINS[sid][1] : '')}" loading="lazy">`;
   const x = meta.byId.get(h);
   return x && x.icon ? `<img class="hero ${cls || ''}" src="${esc(x.icon)}" alt="" title="${esc(x.name)}" loading="lazy">` : `<span class="hero ${cls || ''}"></span>`;
+}
+
+// Скин в полный размер (его слова 18.12: «чтобы скины можно было посмотреть в фулл сайзе красиво, в качестве»):
+// картинка 640×840 на весь экран, редкость, имя, герой; закрывается щелчком, Esc или крестиком.
+export function skinViewer(sid, extra) {
+  const s = SKINS[sid];
+  if (!s) return;
+  const el = document.createElement('div');
+  el.className = `skview ${s[2]}`;
+  el.innerHTML = `<div class="sk-glow"></div><figure><img src="${skinSrc(sid, true)}" alt=""><figcaption>
+      <span class="ch-r">${RARITY[s[2]]}</span><b>${esc(s[1])}</b><span class="dim">${esc(heroName(s[0]))}</span>${extra || ''}</figcaption></figure>
+    <button class="sk-x" aria-label="Закрыть">×</button>`;
+  const close = () => { el.classList.add('out'); document.removeEventListener('keydown', key, true); setTimeout(() => el.remove(), 200); };
+  const key = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); } };   // окно «Мои герои» под ним не закрываем
+  el.addEventListener('click', (e) => { if (!e.target.closest('button[data-wear]')) close(); });
+  document.addEventListener('keydown', key, true);
+  document.body.append(el);
+  return el;
+}
+
+// Открытие сундука сценой (его слова 18.12: «чуть-чуть им дизайн сделать, типа открытие… чтобы не стыдно»): сундук
+// трясётся, пока сервер бросает, вспышка цвета редкости, крышка открыта, из света выезжает карточка скина.
+// -> Promise: что выпало ({skin, dupe, n}) или null.
+function chestScene(request) {
+  const el = document.createElement('div');
+  el.className = 'chfx';
+  el.innerHTML = `<div class="fx-rays"></div><div class="fx-chest"><img class="c-closed" src="assets/chest/closed.webp" alt=""><img class="c-open" src="assets/chest/open.webp" alt=""></div>
+    <div class="fx-card"></div><p class="fx-hint">Открываю сундук…</p>`;
+  document.body.append(el);
+  requestAnimationFrame(() => el.classList.add('in'));
+  const done = (out) => { el.classList.add('out'); setTimeout(() => el.remove(), 260); return out; };
+  return Promise.all([request(), new Promise((r) => setTimeout(r, 1300))]).then(([d]) => {
+    const s = SKINS[d.result.skin];
+    el.classList.add('open', s[2]);
+    el.querySelector('.fx-hint').textContent = '';
+    el.querySelector('.fx-card').innerHTML = `<img src="${skinSrc(d.result.skin, true)}" alt=""><div class="fx-cap"><span class="ch-r">${RARITY[s[2]]}${d.result.dupe ? ' · повторка' : ' · новый скин'}</span>
+      <b>${esc(s[1])}</b><span class="dim">${esc(heroName(s[0]))}</span></div>`;
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        el.classList.add('shown');
+        el.querySelector('.fx-hint').textContent = 'Нажми, чтобы продолжить';
+        const go = () => resolve(done(d));
+        el.addEventListener('click', go, { once: true });
+        const key = (e) => { if (e.key === 'Escape' || e.key === 'Enter') { e.stopImmediatePropagation(); document.removeEventListener('keydown', key, true); go(); } };
+        document.addEventListener('keydown', key, true);
+      }, 900);
+    });
+  }, (err) => { done(null); throw err; });
 }
 
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -79,16 +127,16 @@ export function mainsModal(done) {
     const got = last && SKINS[last.skin];
     const worn = got && me2.worn && me2.worn[got[0]] === last.skin;
     box.innerHTML = `<div class="ch-head"><div><h3>Сундук скинов</h3>
-        <p class="dim">${n ? `Открытий: <b class="num">${n}</b> · за каждую победу на кастомках — ещё один` : 'Сундуков нет: новый — за каждую победу на кастомках'}</p></div>
+        <p class="dim">${n ? `Открытий: <b class="num">${n}</b> · ещё сундук — за каждую победу и каждые 10 смертей на кастомках` : 'Сундуков нет: новый — за каждую победу и каждые 10 смертей на кастомках'}${me2.deaths ? ` · до следующего за смерти: ${10 - (me2.deaths % 10)}` : ''}</p></div>
         <button class="btn ${last ? '' : 'primary'}" id="ch-open" ${n && !busy ? '' : 'disabled'}>${busy ? 'Открываю…' : 'Открыть сундук'}</button></div>
-      ${got ? `<div class="ch-got ${got[2]}"><img src="${skinSrc(last.skin, true)}" alt="">
+      ${got ? `<div class="ch-got ${got[2]}"><img src="${skinSrc(last.skin, true)}" alt="" data-view="${last.skin}" title="Посмотреть в полный размер">
         <div class="ch-info"><span class="ch-r">${RARITY[got[2]]}${last.dupe ? ' · повторка' : ''}</span><b>${esc(got[1])}</b>
           <span class="dim">${esc(heroName(got[0]))}</span>
           <div class="row">${worn ? `<button class="btn" data-wear="${last.skin}" data-on="0">Снять</button><span class="dim">Надет</span>`
             : `<button class="btn primary" data-wear="${last.skin}" data-on="1">Надеть на ${esc(heroName(got[0]))}</button>`}</div></div></div>` : ''}
       ${owned.length ? `<div class="ch-own">${owned.map((s) => {
           const on = me2.worn && me2.worn[SKINS[s][0]] === s;
-          return `<button class="ch-sk ${SKINS[s][2]} ${on ? 'on' : ''}" data-wear="${s}" data-on="${on ? 0 : 1}" title="${esc(heroName(SKINS[s][0]))} · ${esc(SKINS[s][1])} — ${on ? 'снять' : 'надеть'}"><img src="${skinSrc(s)}" alt=""></button>`;
+          return `<button class="ch-sk ${SKINS[s][2]} ${on ? 'on' : ''}" data-own="${s}" title="${esc(heroName(SKINS[s][0]))} · ${esc(SKINS[s][1])}${on ? ' · надет' : ''}"><img src="${skinSrc(s)}" alt=""></button>`;
         }).join('')}</div>` : ''}`;
   };
 
@@ -108,14 +156,25 @@ export function mainsModal(done) {
       busy = true;
       drawChest();
       try {
-        const [d] = await Promise.all([call('/skins', { do: 'open', rid: rid() }), new Promise((r) => setTimeout(r, 650))]);
-        setUser(d.me);
-        last = d.result;
+        const d = await chestScene(() => call('/skins', { do: 'open', rid: rid() }));
+        if (d) { setUser(d.me); last = d.result; }
       } catch (err) { oops(err); }
       busy = false;
       draw();
-      const g = $('.ch-got', m.el);
-      if (g) g.classList.add('pop');
+      return;
+    }
+    const big = e.target.closest('[data-view]');
+    if (big) { skinViewer(big.dataset.view); return; }
+    const own = e.target.closest('[data-own]');
+    if (own) {                                         // свой скин: в полный размер, там же «Надеть» / «Снять»
+      const sid = own.dataset.own;
+      const on = user.me.worn && user.me.worn[SKINS[sid][0]] === sid;
+      const v = skinViewer(sid, `<button class="btn ${on ? '' : 'primary'}" data-wear="${sid}" data-on="${on ? 0 : 1}">${on ? 'Снять' : `Надеть на ${esc(heroName(SKINS[sid][0]))}`}</button>`);
+      v.addEventListener('click', async (ev) => {
+        const b = ev.target.closest('[data-wear]');
+        if (!b) return;
+        try { const d = await call('/skins', { do: 'wear', skin: sid, on: b.dataset.on === '1' }); setUser(d.me); draw(); toast(b.dataset.on === '1' ? 'Скин надет' : 'Скин снят'); v.click(); } catch (err) { oops(err); }
+      });
       return;
     }
     const w = e.target.closest('[data-wear]');
