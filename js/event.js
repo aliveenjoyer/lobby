@@ -1,15 +1,15 @@
 // Страница лобби. Правило одно: один шаг — одна главная кнопка.
 // Сверху «сцена»: что сейчас происходит и что нажать именно мне (игроку, капитану или ведущему).
 // Под ней комната: места капитанов, список игроков, команды, драфт героев.
-import { API, BASE, call, meta } from './api.js?v=20261218223955';
+import { API, BASE, call, meta } from './api.js?v=20261218225425';
 import {
   $, esc, ava, badgeImg, badgeName, heroImg, heroName, fmt, plural, clock, toast, oops, modal, head, closeModal,
   confirmHold, copy, rankPicker, pickedRank, ICON, morph,
-} from './ui.js?v=20261218223955';
-import { user, login, linkSteam, onUser, want } from './auth.js?v=20261218223955';
-import { BRAND } from './brand.js?v=20261218223955';
-import { mainsModal, mainImg, skinSrc } from './mains.js?v=20261218223955';
-import { scoreHtml, gameRow, openGame, feudHtml, ceremony, closeCeremony, favHtml } from './score.js?v=20261218223955';
+} from './ui.js?v=20261218225425';
+import { user, login, linkSteam, onUser, want } from './auth.js?v=20261218225425';
+import { BRAND } from './brand.js?v=20261218225425';
+import { mainsModal, mainImg, skinSrc } from './mains.js?v=20261218225425';
+import { scoreHtml, gameRow, openGame, feudHtml, ceremony, closeCeremony, favHtml } from './score.js?v=20261218225425';
 
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
 const TEAM_GEN = { a: 'Янтаря', b: 'Сапфира' };
@@ -1440,7 +1440,7 @@ export function mountEvent(root, id, opt) {
       ['random_teams', 'Случайные команды', 'Без капитанов: ты жмёшь «Раздать команды», и сайт делит игроков жребием.', !!s.random_teams],
       ['random_heroes', 'Случайные герои', 'Без драфта и банов: сайт сам выдаёт каждому игроку героя.', s.draft === 'random'],
     ];
-    const tile = ([k, title, text, on]) => `<label class="emode ${on ? 'on' : ''}"><input type="checkbox" name="${k}" ${on ? 'checked' : ''}>
+    const tile = ([k, title, text, on]) => `<label class="emode ${on ? 'on' : ''}"><input type="checkbox" name="${k}" ${on ? 'checked' : ''}><i></i>
       <b>${title}</b><span>${text}</span></label>`;
     const m = modal(`${head('Режим вечера')}<form class="body" id="modes-form">
       <p class="dim" style="margin-bottom:12px">Включи один или несколько. Игроки увидят режим в шапке лобби.${caps() ? '' : ' Режимы набора работают, когда команды набирают капитаны: сейчас их делит сайт.'}</p>

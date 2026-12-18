@@ -2023,3 +2023,11 @@ a.cs-who:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .ovr { margin-bottom: 16px; }
 .ovr-b { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .ovr-b .pickers { flex: 0 1 360px; }
+/* Режим вечера: переключатели как в настройках вместо кружков (его правка 18.12) */
+.emode { padding-right: 70px; }
+.emode::after { display: none; }
+.emode.on { box-shadow: none; }
+.emode i { position: absolute; right: 16px; top: 15px; width: 40px; height: 24px; border-radius: 999px; background: var(--card3); border: 1px solid var(--line2); transition: background .15s, border-color .15s; }
+.emode i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #8a8a8a; transition: transform .15s, background .15s; }
+.emode input:checked + i { background: #fff; border-color: #fff; }
+.emode input:checked + i::after { transform: translateX(16px); background: #000; }

@@ -2,9 +2,9 @@
 // чаще всего играешь, чтобы капитану было легче…» и «предлагать крутануть сундук быстренько, прям в том же интерфейсе,
 // выбить скин и по желанию его поставить»). Герои — POST /me {mains}, сундук — POST /skins {do: open|wear}.
 // Скины и их картинки — из колеса хаоса aliveenjoyer (assets/skins/<id>.webp и <id>-big.webp), каталог — server/skins.py.
-import { call, meta } from './api.js?v=20261218223955';
-import { modal, head, esc, $, toast, oops, plural } from './ui.js?v=20261218223955';
-import { user, setUser } from './auth.js?v=20261218223955';
+import { call, meta } from './api.js?v=20261218225425';
+import { modal, head, esc, $, toast, oops, plural } from './ui.js?v=20261218225425';
+import { user, setUser } from './auth.js?v=20261218225425';
 
 export const RARITY = { silver: 'Серебро', gold: 'Золото', chaos: 'Хаос' };
 // каталог для страницы: id скина -> [id героя, название, редкость] (тот же, что server/skins.py)
