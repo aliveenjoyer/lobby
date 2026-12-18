@@ -1,17 +1,17 @@
 // Лобби: маршруты, шапка, главная, профиль, страница ведущего.
-import { call, meta, loadMeta, session } from './api.js?v=20261218215131';
+import { call, meta, loadMeta, session } from './api.js?v=20261218215345';
 import {
   $, esc, ava, badgeImg, badgeName, heroImg, heroName, fmt, plural, toast, oops, modal, head, confirmHold, closeModal,
   ICON, dateRu,
-} from './ui.js?v=20261218215131';
-import { user, onUser, refreshMe, login, logout, linkSteam, setUser } from './auth.js?v=20261218215131';
-import { mountEvent } from './event.js?v=20261218215131';
-import { profileBlocks, profileClick } from './profile.js?v=20261218215131';
-import { gameRow, openGame } from './score.js?v=20261218215131';
-import { mountStats } from './stats.js?v=20261218215131';
-import { signupHtml, signupClick, openSignup, resumeSignup } from './signup.js?v=20261218215131';
-import { BRAND } from './brand.js?v=20261218215131';
-import { mainsModal, mainImg, SKINS, skinSrc, skinViewer, RARITY } from './mains.js?v=20261218215131';
+} from './ui.js?v=20261218215345';
+import { user, onUser, refreshMe, login, logout, linkSteam, setUser } from './auth.js?v=20261218215345';
+import { mountEvent } from './event.js?v=20261218215345';
+import { profileBlocks, profileClick } from './profile.js?v=20261218215345';
+import { gameRow, openGame } from './score.js?v=20261218215345';
+import { mountStats } from './stats.js?v=20261218215345';
+import { signupHtml, signupClick, openSignup, resumeSignup } from './signup.js?v=20261218215345';
+import { BRAND } from './brand.js?v=20261218215345';
+import { mainsModal, mainImg, SKINS, skinSrc, skinViewer, RARITY } from './mains.js?v=20261218215345';
 
 const view = $('#view');
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
