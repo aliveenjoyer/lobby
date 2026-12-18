@@ -1,15 +1,15 @@
 // Страница лобби. Правило одно: один шаг — одна главная кнопка.
 // Сверху «сцена»: что сейчас происходит и что нажать именно мне (игроку, капитану или ведущему).
 // Под ней комната: места капитанов, список игроков, команды, драфт героев.
-import { API, BASE, call, meta } from './api.js?v=20261218225425';
+import { API, BASE, call, meta } from './api.js?v=20261218233747';
 import {
   $, esc, ava, badgeImg, badgeName, heroImg, heroName, fmt, plural, clock, toast, oops, modal, head, closeModal,
   confirmHold, copy, rankPicker, pickedRank, ICON, morph,
-} from './ui.js?v=20261218225425';
-import { user, login, linkSteam, onUser, want } from './auth.js?v=20261218225425';
-import { BRAND } from './brand.js?v=20261218225425';
-import { mainsModal, mainImg, skinSrc } from './mains.js?v=20261218225425';
-import { scoreHtml, gameRow, openGame, feudHtml, ceremony, closeCeremony, favHtml } from './score.js?v=20261218225425';
+} from './ui.js?v=20261218233747';
+import { user, login, linkSteam, onUser, want } from './auth.js?v=20261218233747';
+import { BRAND } from './brand.js?v=20261218233747';
+import { mainsModal, mainImg, skinSrc } from './mains.js?v=20261218233747';
+import { scoreHtml, gameRow, openGame, feudHtml, ceremony, closeCeremony, favHtml } from './score.js?v=20261218233747';
 
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
 const TEAM_GEN = { a: 'Янтаря', b: 'Сапфира' };
@@ -264,6 +264,8 @@ export function mountEvent(root, id, opt) {
       g.text = text;
       g.btns = [P('join', caps() ? `${UI('icon_play')}<span>Играть</span>` : free ? 'Занять место' : 'В очередь')];
       g.uses = ['join'];
+      // Steam по выбору, но кнопка на виду (его просьба 18.12): вошёл без Steam — вторая кнопка рядом с «Играть»
+      if (user.me && !user.me.steam && st.settings.need_steam === false) { g.btns.push(S('steam', `${ICON.steam}<span>Привязать Steam</span>`)); g.uses.push('steam'); }
     };
 
     if (ph === 'closed') {

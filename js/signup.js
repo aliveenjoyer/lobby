@@ -6,11 +6,11 @@
 // Правило блока — одна кнопка и за руку (его же слова: «супер удобно, в одну кнопку… за ручку прям вело… лишних
 // подтверждений не было»): человек жмёт «Записаться» один раз. Если нужен вход через Twitch или Steam, кнопка ведёт
 // туда, а запись потом завершается сама (auth.js: want) — второй раз «Записаться» жать не надо. Шаги видны полоской.
-import { call } from './api.js?v=20261218225425';
+import { call } from './api.js?v=20261218233747';
 import {
   esc, ava, badgeImg, badgeName, fmt, toast, oops, confirmHold, ICON, startText, countdown, askStart, plural,
-} from './ui.js?v=20261218225425';
-import { user, login, linkSteam, want } from './auth.js?v=20261218225425';
+} from './ui.js?v=20261218233747';
+import { user, login, linkSteam, want } from './auth.js?v=20261218233747';
 
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
 // маленькая кнопка со значком из игры — тихие действия под главными (отписаться, время, закрыть)
@@ -98,6 +98,8 @@ export function signupHtml(su, o) {
     // запас здесь не повторяем: он уже отделён чертой в списке выше
     pre = `<section class="card prelim"><header><h2>Предварительные команды</h2><span class="dim">по силе игроков и порядку записи · настоящие наберут капитаны в лобби</span></header>${games}</section>`;
   }
+  // Steam по выбору, но кнопка на виду (его просьба 18.12: «кнопка Стима должна быть»): вошёл без Steam — рядом с главной
+  if (me && !me.steam && !g.btns.some((x) => x.includes('Привязать Steam'))) g.btns.push(btn('steam', `${ICON.steam}<span>Привязать Steam</span>`, 'xl'));
   const buttons = g.btns.join('');
   const tools = g.quiet.join('');
   // ---- афиша (вариант «Афиша», его выбор 18.12): крупно когда, кто ведёт, сколько уже идут, одна кнопка; арт — GPT Image
@@ -196,7 +198,8 @@ export function signupClick(e, list, refresh) {
     if (a === 'join') {
       // одна кнопка на все шаги: нет входа — ведём на Twitch, нет Steam — на Steam; запись потом завершится сама
       if (!me) { want.set('signup', su.id); login(); } else if (!me.steam && !boss && su.steam !== false) { want.set('signup', su.id); linkSteam(); } else await send({ do: 'join' }, (r) => `Ты записан, твой номер — ${r.n}`);
-    } else if (a === 'leave') await send({ do: 'leave' }, 'Ты отписался');          // игроку — без подтверждений
+    } else if (a === 'steam') linkSteam();
+    else if (a === 'leave') await send({ do: 'leave' }, 'Ты отписался');          // игроку — без подтверждений
     else if (a === 'time') {
       const r = await askStart(su.start, { title: 'Время старта' });
       if (r && r.at) await send({ do: 'time', start: r.at }, `Старт ${startText(r.at)}`);
