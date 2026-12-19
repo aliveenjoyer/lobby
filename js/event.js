@@ -1,15 +1,15 @@
 // Страница лобби. Правило одно: один шаг — одна главная кнопка.
 // Сверху «сцена»: что сейчас происходит и что нажать именно мне (игроку, капитану или ведущему).
 // Под ней комната: места капитанов, список игроков, команды, драфт героев.
-import { API, BASE, call, meta } from './api.js?v=20261218233747';
+import { API, BASE, call, meta } from './api.js?v=20261219170023';
 import {
   $, esc, ava, badgeImg, badgeName, heroImg, heroName, fmt, plural, clock, toast, oops, modal, head, closeModal,
   confirmHold, copy, rankPicker, pickedRank, ICON, morph,
-} from './ui.js?v=20261218233747';
-import { user, login, linkSteam, onUser, want } from './auth.js?v=20261218233747';
-import { BRAND } from './brand.js?v=20261218233747';
-import { mainsModal, mainImg, skinSrc } from './mains.js?v=20261218233747';
-import { scoreHtml, gameRow, openGame, feudHtml, ceremony, closeCeremony, favHtml } from './score.js?v=20261218233747';
+} from './ui.js?v=20261219170023';
+import { user, login, linkSteam, onUser, want } from './auth.js?v=20261219170023';
+import { BRAND } from './brand.js?v=20261219170023';
+import { mainsModal, mainImg, skinSrc } from './mains.js?v=20261219170023';
+import { scoreHtml, gameRow, openGame, feudHtml, ceremony, closeCeremony, favHtml } from './score.js?v=20261219170023';
 
 const TEAM = { a: 'Янтарь', b: 'Сапфир' };
 const TEAM_GEN = { a: 'Янтаря', b: 'Сапфира' };
@@ -787,6 +787,23 @@ export function mountEvent(root, id, opt) {
   }
 
   // ------------------------------------------------------------ комната: игроки, капитаны, команды
+  // Счёт за вечер у каждого игрока (его просьба 19.12): после первой сыгранной игры новые люди видят, кто выиграл и
+  // кто проиграл, — набор следующих игр понятнее. wl: uid -> [побед, поражений]; last — итог прошлой игры.
+  function wlHtml(uid) {
+    const r = (st.wl || {})[uid];
+    if (!r || !(r[0] + r[1])) return '';
+    const short = `<span class="wl-s"><b class="w">${r[0]}</b>–<b class="l">${r[1]}</b></span>`;
+    return ` · <span class="wl" title="Победы и поражения в этом лобби: ${r[0]}–${r[1]}">${short}<span class="wl-f">${r[0] ? `<b class="w">${r[0]} ${plural(r[0], 'победа', 'победы', 'побед')}</b>` : ''}${r[0] && r[1] ? ' ' : ''}${r[1] ? `<b class="l">${r[1]} ${plural(r[1], 'поражение', 'поражения', 'поражений')}</b>` : ''}</span></span>`;
+  }
+  // выиграл или проиграл прошлую игру — пока идёт набор следующей
+  function lastOf(uid) {
+    const L = st.last;
+    if (!L || L.round !== st.round - 1 || !['gather', 'teams'].includes(st.phase)) return '';
+    if (L[L.winner].includes(uid)) return 'w';
+    if (L[L.winner === 'a' ? 'b' : 'a'].includes(uid)) return 'l';
+    return '';
+  }
+
   function slot(uid, o) {
     o = o || {};
     const c = card(uid);
@@ -818,10 +835,11 @@ export function mountEvent(root, id, opt) {
       ? `<span class="mains" title="Свои герои">${c.mains.map((h) => mainImg(h, c.worn, 'mn')).join('')}</span>` : '';
     const right = pick ? `<img class="hero pick" src="${esc(heroArt(pick, uid))}" alt="" title="${esc(heroName(pick))}" loading="lazy">` : mains;
     const drag = isHost() && st.teams && (st.phase === 'teams' || st.phase === 'lobby') && o.team ? ' draggable="true"' : '';
-    if (stayOf(uid)) tags.push(`<span class="tag win" title="Победители прошлой игры остаются">победитель · ${stayOf(uid)}/${st.settings.stay_max || 3}</span>`);
+    if (stayOf(uid)) tags.push(`<span class="tag win" title="Победители прошлой игры остаются: ${stayOf(uid)}-я игра подряд из ${st.settings.stay_max || 3}">победитель<span class="wide"> · ${stayOf(uid)}/${st.settings.stay_max || 3}</span></span>`);
+    else if (lastOf(uid) && !o.team) tags.push(lastOf(uid) === 'w' ? '<span class="tag gw" title="Выиграл прошлую игру">выиграл<span class="wide"> прошлую</span></span>' : '<span class="tag gl" title="Проиграл прошлую игру">проиграл<span class="wide"> прошлую</span></span>');
     return `<button class="slot ${mains ? 'wm' : ''} ${uid === meId() ? 'me-row' : ''} ${o.cap ? 'capn' : ''} ${o.pool && !isReady(uid) ? 'idle' : ''}" data-uid="${esc(uid)}"${drag}>
       ${dot}${o.pos ? `<span class="pos">${o.pos}</span>` : ''}${ava(c)}
-      <span class="who"><span class="nm"><b>${esc(c.name)}</b>${tags.join('')}</span><span class="sub">${rankLine(c)}</span></span>
+      <span class="who"><span class="nm"><b>${esc(c.name)}</b>${tags.join('')}</span><span class="sub">${rankLine(c)}${wlHtml(uid)}</span></span>
       ${right}${o.extra || ''}${blind() ? '' : badgeImg(c.badge)}</button>`;
   }
 

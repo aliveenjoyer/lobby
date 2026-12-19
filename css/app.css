@@ -2031,3 +2031,14 @@ a.cs-who:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .emode i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #8a8a8a; transition: transform .15s, background .15s; }
 .emode input:checked + i { background: #fff; border-color: #fff; }
 .emode input:checked + i::after { transform: translateX(16px); background: #000; }
+/* счёт за вечер у игрока и итог прошлой игры (19.12) */
+.slot .wl b { font-weight: 600; }
+.slot .wl .w { color: #7ad99a; }
+.slot .wl .l { color: #f08a8a; }
+.tag.gw { color: #7ad99a; background: rgba(80, 200, 120, .12); }
+.tag.gl { color: #f08a8a; background: rgba(240, 100, 100, .12); }
+.slot .wl-s { display: none; }
+@media (max-width: 600px) {
+  .slot .wl-s { display: inline; font-weight: 600; }
+  .slot .wl-f, .slot .tag .wide { display: none; }
+}
